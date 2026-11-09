@@ -10,7 +10,7 @@
   - Tests: `test/smoke.test.ts` with one passing test.
   - Requirements: 6.
 
-- [ ] 2. Code pages
+- [x] 2. Code pages
   - Files: `src/latin1.ts`, `src/codepage.ts`, the alias in `vite.config.ts`.
   - Tests: `test/codepage.test.ts`.
     - Property test: for any bytes and any label in `CODE_PAGES`,
