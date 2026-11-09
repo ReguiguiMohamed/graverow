@@ -1,6 +1,6 @@
 # Tasks
 
-- [ ] 1. Scaffold
+- [x] 1. Scaffold
   - Files: `package.json` with the scripts from tech.md, `tsconfig.json`, `vite.config.ts`,
     `index.html` with the CSP tag, `src/main.ts` printing the app title, `LICENSE` (MIT, copyright
     2026 Mohamed Reguigui), `.gitignore` (node_modules, dist), `.kiro/hooks/check.json`.
