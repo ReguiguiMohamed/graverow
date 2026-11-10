@@ -147,7 +147,7 @@
     value. A table level entry has a null column, so only `"*"` in the third place covers it. The
     file may not exist yet, and then no difference is known.
 
-- [ ] 11. Fuzzing
+- [x] 11. Fuzzing
   - Files: `test/fuzz.test.ts`, skipped when `FUZZ_OUT` is unset.
   - Requirements: 1.2, 1.3, 1.4.
   - Mode one, when `FUZZ_FILES` is unset: cases `FUZZ_FROM` to `FUZZ_TO`, both included, over the
