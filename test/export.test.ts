@@ -1,0 +1,75 @@
+import { readFileSync } from 'node:fs'
+import { unzipSync } from 'fflate'
+import initSqlJs, { type SqlJsStatic } from 'sql.js'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { loadTable } from '../src/codepage'
+import { exportZip, nameMaker } from '../src/export'
+import { openDatabase } from '../src/read'
+
+const fixture = (name: string) => new URL(`./fixtures/${name}`, import.meta.url)
+const raw = JSON.parse(readFileSync(fixture('hard-names-raw.json'), 'utf8')) as {
+  tables: { name: string; rows: unknown[][] }[]
+}
+
+let SQL: SqlJsStatic
+let zip: Record<string, Uint8Array>
+
+beforeAll(async () => {
+  await loadTable(1252)
+  SQL = await initSqlJs()
+  const db = openDatabase(new Uint8Array(readFileSync(fixture('hard-names.mdb'))))
+  zip = unzipSync(exportZip(db, 1252, SQL))
+})
+
+describe('hard names export', () => {
+  it('holds 128 files under images/', () => {
+    expect(Object.keys(zip).filter((p) => p.startsWith('images/'))).toHaveLength(128)
+  })
+
+  it('uses safe, distinct paths', () => {
+    const paths = Object.keys(zip).filter((p) => p !== 'database.sqlite')
+    for (const path of paths) {
+      const parts = path.split('/')
+      expect(parts).toHaveLength(3)
+      expect(parts[0]).toBe('images')
+      expect(path).not.toMatch(/[<>:"\\|?*\u0000-\u001f]/)
+      for (const part of parts) {
+        expect(part).not.toMatch(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i)
+        expect(part).not.toMatch(/[. ]$/)
+      }
+    }
+    expect(new Set(paths.map((p) => p.toLowerCase())).size).toBe(paths.length)
+  })
+
+  it('writes a SQLite file with the table names of the raw file', () => {
+    const sqlite = new SQL.Database(zip['database.sqlite'])
+    const names = sqlite.exec("SELECT name FROM sqlite_master WHERE type = 'table'")[0].values.map((r) => r[0] as string)
+    sqlite.close()
+    expect([...names].sort()).toEqual(raw.tables.map((t) => t.name).sort())
+  })
+
+  it('keeps currency and numeric exact as TEXT', () => {
+    const sqlite = new SQL.Database(zip['database.sqlite'])
+    const got = sqlite.exec('SELECT ID, typeof(Amount), Amount FROM Money ORDER BY ID')[0].values
+    sqlite.close()
+    const want = raw.tables.find((t) => t.name === 'Money')!.rows
+    expect(got.map((r) => r[1])).toEqual(want.map(() => 'text'))
+    expect(got.map((r) => r[2])).toEqual(want.map((r) => r[1]))
+  })
+})
+
+describe('nameMaker', () => {
+  it('gives x, X and x~2 three distinct names', () => {
+    const make = nameMaker()
+    const names = ['x', 'X', 'x~2'].map(make)
+    expect(new Set(names.map((n) => n.toLowerCase())).size).toBe(3)
+  })
+
+  it('replaces bad characters and reserved names', () => {
+    const make = nameMaker()
+    expect(make('a:b')).toBe('a_b')
+    expect(make('con')).toBe('_con')
+    expect(make('end. ')).toBe('end')
+    expect(make('..')).toBe('_')
+  })
+})

@@ -47,7 +47,7 @@
       throw the 1.3 message.
   - Requirements: 1, 2, 3, 8.
 
-- [ ] 5. Export
+- [x] 5. Export
   - Files: `src/export.ts`, `test/export.test.ts`, `test/fixtures/hard-names.mdb`,
     `test/fixtures/hard-names-raw.json`.
   - Copy `oracle/jet/hard-names-small.mdb`. Copy `oracle/jet/hard-names-small-raw.json` to
