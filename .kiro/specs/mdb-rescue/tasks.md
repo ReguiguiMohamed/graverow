@@ -62,7 +62,7 @@
     - A unit test: `x`, `X` and `x~2` give three distinct names.
   - Requirements: 5.
 
-- [ ] 6. UI
+- [x] 6. UI
   - Files: `index.html`, `src/main.ts`, `src/style.css`.
   - Tests: none added. The pure modules it calls are tested in tasks 2 to 5.
   - Requirements: 1, 2, 3, 4. Every user caused error ends in a short message on the page.

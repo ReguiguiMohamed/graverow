@@ -1,0 +1,98 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.4;
+  color: #1c1c1c;
+  background: #fafafa;
+}
+
+main {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+:focus-visible {
+  outline: 3px solid #0b57d0;
+  outline-offset: 2px;
+}
+
+#drop {
+  padding: 2rem 1rem;
+  text-align: center;
+  border: 2px dashed #666;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+#drop.over {
+  border-color: #0b57d0;
+  background: #e8f0fe;
+}
+
+label {
+  margin-right: 0.5rem;
+  font-weight: 600;
+}
+
+#status {
+  min-height: 1.4em;
+  font-weight: 600;
+}
+
+#status.error {
+  color: #b3261e;
+}
+
+#tables {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+button {
+  padding: 0.4rem 0.8rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+button[aria-pressed='true'] {
+  color: #fff;
+  background: #0b57d0;
+}
+
+#grid {
+  max-width: 100%;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #ccc;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.3rem 0.5rem;
+  text-align: start;
+  vertical-align: top;
+  border: 1px solid #ddd;
+}
+
+th {
+  background: #eee;
+}
+
+td img {
+  display: block;
+  max-width: 96px;
+  max-height: 96px;
+}

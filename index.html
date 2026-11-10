@@ -10,7 +10,36 @@
     <title>Access 97 Rescue</title>
   </head>
   <body>
-    <div id="app"></div>
+    <main id="app">
+      <h1>Access 97 Rescue</h1>
+      <p>Open an old Access 97 .mdb file and get the data out. The file is read on your device and is never uploaded.</p>
+
+      <div id="drop" tabindex="0">Drop a .mdb file here, or press Enter to choose one.</div>
+      <p>
+        <label for="file">Access file</label>
+        <input id="file" type="file" accept=".mdb" />
+      </p>
+
+      <p id="status" role="status"></p>
+
+      <section id="work" hidden>
+        <p>
+          <label for="codepage">Text code page</label>
+          <select id="codepage"></select>
+        </p>
+        <p id="codepage-note"></p>
+
+        <h2>Tables</h2>
+        <ul id="tables"></ul>
+        <p id="linked"></p>
+
+        <p><button id="export" type="button">Export as zip</button></p>
+
+        <h2 id="table-title"></h2>
+        <p id="limit"></p>
+        <div id="grid"></div>
+      </section>
+    </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
