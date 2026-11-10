@@ -31,26 +31,35 @@ the data I am looking for.
 ### Acceptance criteria
 
 1. WHEN a database is open, THE system SHALL list its user tables with their row counts.
-2. THE system SHALL hide every table whose name starts with `MSys`.
-3. WHEN the user selects a table, THE system SHALL show its columns and its first 200 rows.
-4. IF a table has more than 200 rows, THEN THE system SHALL say that only the first 200 are shown.
+2. THE system SHALL hide system tables by the flags Jet stores in `MSysObjects`, not by the `MSys`
+   name prefix.
+3. THE system SHALL NOT list linked tables. WHEN a database has linked tables, THE system SHALL say
+   how many were left out.
+4. WHEN the user selects a table, THE system SHALL show its columns and its first 200 rows.
+5. IF a table has more than 200 rows, THEN THE system SHALL say that only the first 200 are shown.
 
 ## 3. Text code page
 
 **User story:** As a user with a database written on a non-Latin Windows system, I want to pick the
-code page, so that Arabic, Cyrillic, Greek, Hebrew, Central European, Thai, Japanese, Chinese or
-Korean text shows correctly.
+code page, so that Arabic, Cyrillic, Greek, Hebrew, Central European, Thai, Vietnamese, Japanese,
+Chinese or Korean text shows correctly.
 
 ### Acceptance criteria
 
 1. THE system SHALL offer a code page picker with these entries: windows-1252 (the default),
    windows-1250, windows-1251, windows-1253, windows-1254, windows-1255, windows-1256,
-   windows-1257, windows-874, shift_jis, gbk, euc-kr and big5.
+   windows-1257, windows-1258 (Vietnamese), windows-874, shift_jis, gbk, euc-kr and big5.
 2. WHEN the user picks a code page for a Jet 3 file, THE system SHALL show every text cell, table
    name and column name decoded with that code page.
-3. WHEN a Jet 3 file is opened, THE system SHALL preselect the code page recorded in the file
-   header when it is one of the entries in the picker, and windows-1252 otherwise.
-4. WHEN a Jet 4 file is opened, THE system SHALL disable the picker and show a one line note that
+3. THE system SHALL decode Jet 3 text and names exactly as Windows `MultiByteToWideChar` decodes
+   them with flags 0, in every browser. THE system SHALL NOT use the browser's `TextDecoder` for
+   Jet 3 text.
+4. WHEN a Jet 3 file is opened, THE system SHALL preselect the code page recorded in the file
+   header when it is one of the entries in the picker, and windows-1252 otherwise. THE system SHALL
+   say that the preselection comes from the file header.
+5. Jet writes a 1252 header into files made under the 1257 and 1258 locales, so the header can be
+   wrong. THE picker SHALL stay usable after the preselection.
+6. WHEN a Jet 4 file is opened, THE system SHALL disable the picker and show a one line note that
    the text is already Unicode.
 
 ## 4. OLE pictures
@@ -60,14 +69,21 @@ pictures, so that I do not have to decode bytes by hand.
 
 ### Acceptance criteria
 
-1. WHEN a cell holds an OLE object that contains a JPEG, PNG, GIF or BMP image, THE system SHALL
-   show the image as a thumbnail.
-2. WHEN a cell holds an OLE object that contains a TIFF or WMF image, THE system SHALL recognize it
-   and offer the image as a download.
-3. IF a cell holds an OLE object that contains no recognized image, THEN THE system SHALL show
-   `OLE object (N bytes)`, where N is the byte length, and offer the raw bytes as a `.bin`
-   download.
-4. WHEN the user selects a different table, THE system SHALL release the thumbnails of the previous
+An OLE value is one of these kinds.
+
+1. An image. WHEN it is a JPEG, PNG, GIF or BMP, THE system SHALL show it as a thumbnail. WHEN it
+   is a TIFF or WMF, THE system SHALL recognize it and offer it as a download.
+2. A `Package`. THE system SHALL offer the embedded file under its original name, byte identical.
+3. A linked object. THE system SHALL show `Linked file: <path>` and offer no download.
+4. A compound document whose native data is an OLE2 compound file. THE system SHALL offer the
+   embedded file from its `Package` stream (for example a `.docx`), byte identical.
+5. A Paint picture. THE system SHALL show the bitmap Access stored. It can differ from the original
+   file in the resolution field of the BMP header, and THE system SHALL NOT claim otherwise.
+6. Anything else. THE system SHALL show `OLE object (N bytes)`, where N is the byte length, and
+   offer the raw value as a `.bin` download.
+7. Each real object in `oracle/ole-real/expected.json` SHALL give the kind, name, length and
+   SHA-256 listed there.
+8. WHEN the user selects a different table, THE system SHALL release the thumbnails of the previous
    table.
 
 ## 5. Export
@@ -81,11 +97,18 @@ any current tool.
 2. THE zip SHALL hold `database.sqlite` and the image files at
    `images/<table>/<row>_<column>.<ext>`, with the row counted from 1 in table order.
 3. THE system SHALL write text in the SQLite file decoded with the code page chosen in the picker.
-4. THE system SHALL write each OLE column as TEXT holding the relative image path, or NULL when the
-   cell is empty.
-5. THE system SHALL map numbers to INTEGER or REAL, dates to ISO 8601 TEXT, booleans to 0 or 1, and
-   other binary data to BLOB.
-6. IF the export fails, THEN THE system SHALL show a short message and keep the page usable.
+4. THE system SHALL write each OLE column as TEXT holding the zip path of its file, `linked: <path>`
+   for a link, or NULL when the cell is empty.
+5. THE system SHALL map numbers to INTEGER or REAL, booleans to 0 or 1, and other binary data to
+   BLOB. Fixed binary columns hold at most 255 bytes.
+6. THE system SHALL export currency as exact decimal TEXT, so `-922337203685477.5808` and
+   `922337203685477.5807` survive.
+7. THE system SHALL export dates as TEXT `YYYY-MM-DDTHH:MM:SS.sss` with no zone, by the rule in
+   `oracle/dates-1c/rule.md`. The result is the same in every time zone.
+8. THE system SHALL export a null Yes/No as 0, because Jet stores no null for it.
+9. Table, column and file names SHALL follow the name rule in design.md. Two names SHALL NOT map to
+   the same zip path, and no zip path SHALL leave `images/` or be invalid on Windows.
+10. IF the export fails, THEN THE system SHALL show a short message and keep the page usable.
 
 ## 6. Privacy
 
@@ -99,3 +122,31 @@ can open the file safely.
 3. THE `index.html` file SHALL carry this Content-Security-Policy meta tag:
    `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline';
    img-src 'self' blob: data:; connect-src 'self'`.
+
+## 7. Accessibility
+
+**User story:** As a user who relies on a keyboard or a screen reader, or who reads right to left, I
+want the page to work for me, so that I can rescue my data without help.
+
+### Acceptance criteria
+
+1. Every control SHALL have a visible label. THE file drop zone SHALL be reachable with Tab and
+   open with Enter or Space.
+2. Status and error messages SHALL be in an element with `role="status"`.
+3. Thumbnails SHALL have alt text naming the table, row and column.
+4. THE row grid SHALL use `<th scope="col">`. Text cells SHALL have `dir="auto"`, so Arabic,
+   Persian and Hebrew read right to left.
+5. THE `<html>` element SHALL have `lang="en"`. Focus SHALL be visible on every control.
+6. WHEN the window is 375 pixels wide, THE page SHALL have no horizontal scroll. THE row grid SHALL scroll in its
+   own box.
+
+## 8. Values do not change on reading
+
+**User story:** As a user, I want the same values every time I look, so that I can trust what I
+export.
+
+### Acceptance criteria
+
+1. Reading a table twice SHALL give the same values. mdb-reader 3.2.0 flips currency and
+   replication ID bytes in its page buffer when it reads them, and THE system SHALL NOT let that
+   change a later read.

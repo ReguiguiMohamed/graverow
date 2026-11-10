@@ -10,65 +10,87 @@
   - Tests: `test/smoke.test.ts` with one passing test.
   - Requirements: 6.
 
-- [x] 2. Code pages
-  - Files: `src/latin1.ts`, `src/codepage.ts`, the alias in `vite.config.ts`.
-  - Tests: `test/codepage.test.ts`.
-    - Property test: for any bytes and any label in `CODE_PAGES`,
-      `recode(decodeWindows1252(Buffer.from(bytes)), label)` equals
-      `new TextDecoder(label).decode(bytes)`.
-    - Fixed example: bytes `81 8D 8F 90` in windows-1256 give the Persian letters پ چ ڈ گ.
-    - `labelFor` for 1256, 932 and an unknown number.
+- [ ] 2. Code pages
+  - Files: `src/codepage.ts`, `src/tables/*.json`, `test/codepage.test.ts`,
+    `test/fixtures/strings/*.json`.
+  - Copy the tables from `oracle/codepages/tables/` and the strings from
+    `oracle/codepages/strings/<cp>.json`.
+  - Tests: every string in every strings file decodes to its code points. Keep the Persian example.
+    There is no comparison with Node's `TextDecoder`.
   - Requirements: 3.
 
-- [ ] 3. OLE unwrapping
-  - Files: `src/ole.ts`.
-  - Tests: `test/ole.test.ts`.
-    - Property test: any image payload (start it with each signature, then random bytes) wrapped in
-      a generated Access OLE header and OLE1 stream, with random trailing bytes after the native
-      data, unwraps to exactly the payload (BMP cut to its size field).
-    - Unknown bytes come back as `bin`.
+- [ ] 3. OLE
+  - Files: `src/ole.ts`, `test/ole.test.ts`, `test/fixtures/ole/`.
+  - Copy `1.ole` to `5.ole` and `expected.json` from `oracle/ole-real/`.
+  - Tests:
+    - Each real object gives exactly the kind, name, ext, length and SHA-256 in `expected.json`.
+    - Property tests: a generated `Package` round trips any name and bytes, a generated link
+      returns its path, and a BMP is cut at its size field.
   - Requirements: 4.
 
-- [ ] 4. Reading
-  - Files: `src/read.ts`.
-  - Tests: `test/read.test.ts`, using small hand made byte arrays.
-    - The Jet version byte.
-    - The RC4 function against the test vector: key `Key`, plaintext `Plaintext`, ciphertext
-      `BB F3 16 E8 D9 40 AF 0A D3`.
-    - The not an Access file message.
-  - Reading real tables and passwords are covered in task 8.
-  - Requirements: 1, 2, 3.
+- [ ] 4. Read
+  - Files: `src/read.ts`, `src/patch/*.ts`, `vite.config.ts`, `test/read.test.ts`,
+    `test/dates.test.ts`, `test/fixtures/dates.json`.
+  - Copy `oracle/dates-1c/sample.json` to `dates.json`.
+  - Tests:
+    - The RC4 vector.
+    - The header code page of a Jet made file.
+    - System and linked tables are not listed.
+    - A currency column read twice is equal both times, at both int64 ends and 0.0001.
+    - Every row of `dates.json` gives `python` under TZ `UTC`, `Asia/Tehran`,
+      `America/Los_Angeles` and `Pacific/Chatham`, setting `process.env.TZ` before each run.
+  - Requirements: 1, 2, 3, 8.
 
 - [ ] 5. Export
-  - Files: `src/export.ts`.
-  - Tests: `test/export.test.ts`. Use a fake db object, unzip the result, open `database.sqlite`
-    with sql.js, and check column types, one recoded text value, one image path, and that the image
-    file exists in the zip.
+  - Files: `src/export.ts`, `test/export.test.ts`, `test/fixtures/hard-names.mdb`.
+  - Copy `oracle/jet/hard-names-small.mdb`.
+  - Tests, on its export:
+    - Every zip path is `images/<a>/<b>.<ext>` with one segment each, none of the replaced
+      characters, no reserved name, and no two paths equal without regard to case.
+    - sql.js opens `database.sqlite` and its table names equal the Jet names.
+    - Currency TEXT is exact.
   - Requirements: 5.
 
 - [ ] 6. UI
-  - Files: `src/main.ts`, `index.html`, `src/style.css`.
+  - Files: `index.html`, `src/main.ts`, `src/style.css`.
   - Tests: none added. The pure modules it calls are tested in tasks 2 to 5.
-  - Requirements: 1, 2, 3, 4, 5. Every user caused error ends in a short message on the page.
+  - Requirements: 1, 2, 3, 4. Every user caused error ends in a short message on the page.
 
 - [ ] 7. Offline build
   - Files: `vite.config.ts` and `src/main.ts` (load the sql.js wasm from a local asset). `npm run
     build` emits the wasm file into `dist/`.
-  - Tests: `test/build.test.ts` reads `dist/` after a build and fails if any file contains
-    `http://` or `https://` outside comments and license text.
+  - Tests: `test/build.test.ts`. The built files make no request outside the page, and the CSP tag
+    is present.
   - Requirements: 6.
 
 - [ ] 8. Real files
-  - Files: `test/fixtures/` holding the fixture files listed in
-    `C:\Users\ahmed\OpenSourceContributions\kiroween\fixtures.txt`, and `test/fixtures/NOTICE.md`
-    with each file's source and license.
-  - Tests: `test/real.test.ts`.
-    - For each Jet 3 fixture: it opens, `codePage` is windows-1252, tables list, and export runs
-      without throwing.
-    - The file with `with-password` in its name opens with `hasPassword` true, the others with
-      `hasPassword` false.
-    - One more test runs only when the environment variable `NWIND_MDB` holds a path
-      (`it.skipIf`): it opens that file and checks that every value in `Employees.Photo` and
-      `Categories.Picture` unwraps to `bmp`, starts with `BM`, and is shorter than the raw value
-      (the OLE footer is cut). That file is never copied into the repo.
-  - Requirements: 1, 2, 3, 4, 5.
+  - Files: `test/real.test.ts`, `test/fixtures/golpar-1998.mdb`, `test/fixtures/demo.json`,
+    `test/fixtures/NOTICE.md`.
+  - Copy `golpar-1998.mdb` and `demo.json` from
+    `C:\Users\ahmed\OpenSourceContributions\kiroween\scratch\demo\`. `NOTICE.md` says the data is
+    made up demo data written for this project (MIT), and lists each picture with its title,
+    creator, URL and license from `SOURCES.md`.
+  - Tests:
+    - The `NWIND_MDB` test, skipped when the variable is unset.
+    - The golpar file opens as Jet 3 with the header page 1256, and both tables list with 12 and 20
+      rows.
+    - Every `Name`, `Description` and `Customer` equals the JSON when decoded with 1256.
+      `Products.Name` row 1 decoded with 1252 does not.
+    - Photos 1 to 8 unwrap to `bmp` with the JSON's length, and rows 9 to 12 have none.
+    - The export holds `images/Products/1_Photo.bmp` to `8_Photo.bmp`.
+  - Requirements: 3, 4, 5.
+
+- [ ] 9. Accessibility
+  - Files: `index.html`, `src/main.ts`, `src/style.css`, `test/page.test.ts`.
+  - Tests: the test reads `index.html` as text and checks `lang="en"`, the CSP tag, a `<label>` for
+    the file input and the code page select, and `role="status"`. It reads `src/main.ts` and checks
+    `scope="col"`, `dir="auto"` and an `alt` on thumbnails.
+  - Requirements: 7.
+
+- [ ] 10. Oracle comparison
+  - Files: `test/oracle.test.ts`, skipped when `ORACLE_DIR` is unset.
+  - Tests: for each page folder in `ORACLE_DIR\jet\matrix-1c\fresh\`, read `fixture.mdb` with the
+    app's own path (the code page set to that folder's page) and compare every cell with
+    `jackcess-raw.json`. Write each difference to `ORACLE_DIR\app-vs-jackcess.json`. The test fails
+    on a difference that is not listed in `KNOWN_DIFFERENCES.md` at the repository root.
+  - Requirements: 3, 5, 8.
