@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
-  build: { target: 'es2022' },
+  build: { target: 'es2022', assetsInlineLimit: 0 },
   resolve: {
     // mdb-reader's own Windows-1252 table drops bytes 81, 8D, 8F, 90 and 9D. Never remove this.
     alias: [

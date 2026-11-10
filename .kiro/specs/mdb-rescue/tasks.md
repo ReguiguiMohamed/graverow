@@ -67,7 +67,7 @@
   - Tests: none added. The pure modules it calls are tested in tasks 2 to 5.
   - Requirements: 1, 2, 3, 4. Every user caused error ends in a short message on the page.
 
-- [ ] 7. Offline build
+- [x] 7. Offline build
   - Files: `vite.config.ts` and `src/main.ts` (load the sql.js wasm from a local asset). `npm run
     build` emits the wasm file into `dist/`.
   - Tests: `test/build.test.ts`. The built files make no request outside the page, and the CSP tag

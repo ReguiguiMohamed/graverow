@@ -1,4 +1,5 @@
 import initSqlJs, { type SqlJsStatic } from 'sql.js'
+import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url'
 import './style.css'
 import { CODE_PAGES, loadTable } from './codepage'
 import { exportZip } from './export'
@@ -192,7 +193,7 @@ exportButton.addEventListener('click', async () => {
   exportButton.disabled = true
   say('Building the zip.')
   try {
-    sql ??= initSqlJs()
+    sql ??= initSqlJs({ locateFile: () => wasmUrl })
     const zip = exportZip(db, Number(select.value), await sql)
     const a = document.createElement('a')
     const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: 'application/zip' }))
