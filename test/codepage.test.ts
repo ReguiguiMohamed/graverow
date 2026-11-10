@@ -1,32 +1,57 @@
+import { readFileSync } from 'node:fs'
 import fc from 'fast-check'
-import { describe, expect, it } from 'vitest'
-import { CODE_PAGES, labelFor, recode } from '../src/codepage'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { CODE_PAGES, decode, loadTable, recode } from '../src/codepage'
 import { decodeWindows1252 } from '../src/latin1'
 
+interface Sample {
+  hex: string
+  codepoints: number[]
+}
+
+beforeAll(async () => {
+  for (const { cp } of CODE_PAGES) await loadTable(cp)
+})
+
+describe('decode', () => {
+  for (const { cp, name } of CODE_PAGES) {
+    it(`decodes every string of ${name} to its code points`, () => {
+      const samples: Sample[] = JSON.parse(
+        readFileSync(new URL(`./fixtures/strings/${cp}.json`, import.meta.url), 'utf8'),
+      )
+      expect(samples.length).toBeGreaterThan(0)
+      for (const s of samples) {
+        const bytes = Uint8Array.from(Buffer.from(s.hex, 'hex'))
+        expect(Array.from(decode(bytes, cp), (c) => c.codePointAt(0))).toEqual(s.codepoints)
+      }
+    })
+  }
+
+  it('decodes bytes 81 8D 8F 90 as Persian letters in 1256', () => {
+    expect(decode(Uint8Array.of(0x81, 0x8d, 0x8f, 0x90), 1256)).toBe('پچڈگ')
+  })
+
+  it('throws for a table that is not loaded', () => {
+    expect(() => decode(Uint8Array.of(0x41), 1)).toThrow()
+  })
+})
+
 describe('recode', () => {
-  it('matches TextDecoder for any bytes and any code page', () => {
+  it('equals decode of the same bytes for any bytes and any code page', () => {
     fc.assert(
       fc.property(
         fc.uint8Array({ maxLength: 64 }),
-        fc.constantFrom(...CODE_PAGES),
-        (bytes, label) => {
+        fc.constantFrom(...CODE_PAGES.map((c) => c.cp)),
+        (bytes, cp) => {
           const text = decodeWindows1252(Buffer.from(bytes))
-          expect(recode(text, label)).toBe(new TextDecoder(label).decode(bytes))
+          expect(recode(text, cp)).toBe(decode(bytes, cp))
         },
       ),
     )
   })
 
-  it('decodes bytes 81 8D 8F 90 as Persian letters in windows-1256', () => {
+  it('turns Latin-1 text from mdb-reader into Persian in 1256', () => {
     const text = decodeWindows1252(Buffer.from([0x81, 0x8d, 0x8f, 0x90]))
-    expect(recode(text, 'windows-1256')).toBe('پچڈگ')
-  })
-})
-
-describe('labelFor', () => {
-  it('maps known code pages and falls back to windows-1252', () => {
-    expect(labelFor(1256)).toBe('windows-1256')
-    expect(labelFor(932)).toBe('shift_jis')
-    expect(labelFor(12345)).toBe('windows-1252')
+    expect(recode(text, 1256)).toBe('پچڈگ')
   })
 })

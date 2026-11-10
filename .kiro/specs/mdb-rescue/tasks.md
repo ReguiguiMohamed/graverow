@@ -10,7 +10,7 @@
   - Tests: `test/smoke.test.ts` with one passing test.
   - Requirements: 6.
 
-- [ ] 2. Code pages
+- [x] 2. Code pages
   - Files: `src/codepage.ts`, `src/tables/*.json`, `test/codepage.test.ts`,
     `test/fixtures/strings/*.json`.
   - Copy the tables from `oracle/codepages/tables/` and the strings from
