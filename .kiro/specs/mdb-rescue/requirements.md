@@ -12,10 +12,10 @@ that I can see what is inside without Access.
 
 1. WHEN the user drops a `.mdb` file on the page or picks one with the file input, THE system SHALL
    read it in the browser and make no network request.
-2. IF the file is not an Access database, THEN THE system SHALL show a short message saying it is
-   not an Access database.
-3. IF the file is an Access database but is damaged, THEN THE system SHALL show a short message
-   saying the file is damaged.
+2. IF the file is not an Access database, THEN THE system SHALL show exactly this message:
+   `This file is not an Access database.`
+3. IF the file is an Access database but is damaged, THEN THE system SHALL show exactly this
+   message: `This Access database is damaged and cannot be read.`
 4. IF opening a file fails, THEN THE system SHALL keep the page usable so the user can drop or pick
    another file.
 5. WHEN the file has a database password, THE system SHALL open it anyway, because Jet stores the
@@ -94,15 +94,16 @@ any current tool.
 ### Acceptance criteria
 
 1. WHEN the user presses the export button, THE system SHALL download `<original name>-rescued.zip`.
-2. THE zip SHALL hold `database.sqlite` and the image files at
-   `images/<table>/<row>_<column>.<ext>`, with the row counted from 1 in table order.
+2. THE zip SHALL hold `database.sqlite` and, for every OLE value except a link, a file at
+   `images/<table>/<row>_<column>.<ext>`, with the row counted from 1 in table order. Values of
+   kind `bin` and `file` are written there too, not only images.
 3. THE system SHALL write text in the SQLite file decoded with the code page chosen in the picker.
 4. THE system SHALL write each OLE column as TEXT holding the zip path of its file, `linked: <path>`
    for a link, or NULL when the cell is empty.
-5. THE system SHALL map numbers to INTEGER or REAL, booleans to 0 or 1, and other binary data to
-   BLOB. Fixed binary columns hold at most 255 bytes.
-6. THE system SHALL export currency as exact decimal TEXT, so `-922337203685477.5808` and
-   `922337203685477.5807` survive.
+5. THE system SHALL map byte, integer and long to INTEGER, float and double to REAL, booleans to
+   0 or 1, and other binary data to BLOB. Fixed binary columns hold at most 255 bytes.
+6. THE system SHALL export currency and numeric as exact decimal TEXT, so `-922337203685477.5808`
+   and `922337203685477.5807` survive.
 7. THE system SHALL export dates as TEXT `YYYY-MM-DDTHH:MM:SS.sss` with no zone, by the rule in
    `oracle/dates-1c/rule.md`. The result is the same in every time zone.
 8. THE system SHALL export a null Yes/No as 0, because Jet stores no null for it.

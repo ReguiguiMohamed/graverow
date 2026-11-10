@@ -111,10 +111,13 @@ Data flow: file bytes -> `openDatabase` -> table list and rows -> grid (`main.ts
     lines in this module. The UI preselects it when it is in `CODE_PAGES`, 1252 otherwise, and
     labels the preselection as taken from the file header.
   - Reading goes through the patched currency, replication ID and date readers.
-  - Failures become an `Error` whose message is the user facing sentence from requirement 1.
+  - Failures become an `Error` whose message is exactly the sentence of requirement 1.2 or 1.3.
+  - The module exports `PASSWORD_NOTE`, the sentence of requirement 1.6. `main.ts` shows it when
+    `hasPassword` is true.
 - **Tests:** Jet version byte, the RC4 function against a published vector, the header code page of
   a Jet made file, the not an Access file message, system and linked tables not listed, a currency
-  column read twice, and the dates in `test/fixtures/dates.json` under four time zones.
+  column read twice, the dates in `test/fixtures/dates.json` under four time zones, and the
+  password file, the text file and the cut file of task 4.
 
 ## `src/export.ts`
 
@@ -122,18 +125,23 @@ Data flow: file bytes -> `openDatabase` -> table list and rows -> grid (`main.ts
 - **Signature:** `export function exportZip(db, cp, SQL): Uint8Array`, where `SQL` is the
   initialized sql.js module.
 - **How it works:** builds the SQLite file and the image files, then zips them with fflate
-  `zipSync`. Column types follow requirement 5. The name rule:
+  `zipSync`. Column types follow requirement 5: currency and numeric are exact decimal TEXT. Every
+  OLE value except a link is written under `images/`, whatever its kind. The name rule:
   - Replace `< > : " / \ | ? *` and every character below U+0020 with `_`.
   - Remove trailing dots and spaces. An empty result becomes `_`.
   - Prefix `_` to `CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9` and `LPT1` to `LPT9`, with or
     without an extension, in any case.
-  - When two results match without regard to case, the second gets `~2`, the third `~3`.
+  - When a result matches a name already taken without regard to case, it gets `~N`, with the
+    smallest N from 2 up whose result is also free. So `x`, `X` and `x~2` give three distinct
+    names.
   - The rule is used for table names in zip paths and for column names in file names.
   - In SQLite, every table and column name is the Jet name in double quotes, with `"` doubled.
-- **Tests:** on the export of `test/fixtures/hard-names.mdb`: every zip path is
+- **Tests:** on the export of `test/fixtures/hard-names.mdb`: the zip holds 128 files under
+  `images/`, every zip path is
   `images/<a>/<b>.<ext>` with one segment each, none of the replaced characters, no reserved name,
   and no two paths equal without regard to case. sql.js opens `database.sqlite` and its table names
-  equal the Jet names. Currency TEXT is exact.
+  equal the table names in `test/fixtures/hard-names-raw.json`. Currency and numeric TEXT is exact.
+  A unit test checks that `x`, `X` and `x~2` give three distinct names.
 
 ## `src/main.ts`
 
@@ -166,7 +174,8 @@ the test needs it.
   `oracle/codepages/strings/<cp>.json` (the test strings).
 - `src/ole.ts`: `oracle/ole-real/expected.json`, `1.ole` to `5.ole`, and `link-layout.json`.
 - `src/read.ts` and `src/patch/*.ts`: `oracle/dates-1c/sample.json` and `rule.md`,
-  `oracle/jet/locales.json`, and `oracle/jet/matrix-1c/fresh/<cp>/jackcess-raw.json`.
-- `src/export.ts`: `oracle/jet/hard-names-small.mdb` and `oracle/jet/hard-names-1c.json`.
+  `oracle/jet/locales.json`, `oracle/jet/matrix-1c/fresh/<cp>/jackcess-raw.json`, and
+  `oracle/jet/password-jet3.mdb` with `password-jet3.json`.
+- `src/export.ts`: `oracle/jet/hard-names-small.mdb` and `oracle/jet/hard-names-small-raw.json`.
 - `src/main.ts`: none. `test/page.test.ts` checks the markup.
 - Real files: `scratch/demo/golpar-1998.mdb` and `demo.json`.
