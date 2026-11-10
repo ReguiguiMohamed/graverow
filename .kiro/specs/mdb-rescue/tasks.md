@@ -19,7 +19,7 @@
     There is no comparison with Node's `TextDecoder`.
   - Requirements: 3.
 
-- [ ] 3. OLE
+- [x] 3. OLE
   - Files: `src/ole.ts`, `test/ole.test.ts`, `test/fixtures/ole/`.
   - Copy `1.ole` to `5.ole` and `expected.json` from `oracle/ole-real/`.
   - Tests:

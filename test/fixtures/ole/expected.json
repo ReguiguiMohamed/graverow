@@ -1,0 +1,47 @@
+[
+  {
+    "file": "1.ole",
+    "kind": "file",
+    "ext": "txt",
+    "name": "source.txt",
+    "length": 38,
+    "sha256": "6e340d5170bd8e42e1ece5e05b557de49956fcb9f563b2891d3d81ca6c9243b4",
+    "link": null
+  },
+  {
+    "file": "2.ole",
+    "kind": "image",
+    "ext": "jpg",
+    "name": "picture.jpg",
+    "length": 78447,
+    "sha256": "83ee39aba948277e6b0a453aec713e8f3da8159fdad8c6b7d7acc7f2a10bb320",
+    "link": null
+  },
+  {
+    "file": "3.ole",
+    "kind": "link",
+    "ext": "link",
+    "name": null,
+    "length": null,
+    "sha256": null,
+    "link": "C:\\Users\\ahmed\\OpenSourceContributions\\kiroween\\oracle\\ole-real\\picture.bmp"
+  },
+  {
+    "file": "4.ole",
+    "kind": "image",
+    "ext": "bmp",
+    "name": null,
+    "length": 90054,
+    "sha256": "87caed9164025bfdc148768044170f350493ee6f9a63d22bf5c5c5c8c34a7429",
+    "link": null
+  },
+  {
+    "file": "5.ole",
+    "kind": "file",
+    "ext": "docx",
+    "name": null,
+    "length": 13237,
+    "sha256": "076291c0b2daddbe39b7b4c51ea4c7e2e15eee20e045dd4e983cd928e42d0ba6",
+    "link": null
+  }
+]
