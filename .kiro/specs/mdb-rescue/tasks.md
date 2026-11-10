@@ -74,7 +74,7 @@
     is present.
   - Requirements: 6.
 
-- [ ] 8. Real files
+- [x] 8. Real files
   - Files: `test/real.test.ts`, `test/fixtures/golpar-1998.mdb`, `test/fixtures/demo.json`,
     `test/fixtures/NOTICE.md`.
   - Copy `golpar-1998.mdb` and `demo.json` from
