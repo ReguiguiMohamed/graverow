@@ -98,7 +98,7 @@
     `scope="col"`, `dir="auto"` and an `alt` on thumbnails.
   - Requirements: 7.
 
-- [ ] 10. Oracle comparison
+- [x] 10. Oracle comparison
   - Files: `test/oracle.test.ts`, skipped when `ORACLE_DIR` is unset.
   - Requirements: 1, 3, 4, 5, 8.
   - Input: `ORACLE_DIR\compare-3.json`, a list of `{id, mdb, jackcess, cp}`. `mdb` and `jackcess` are
