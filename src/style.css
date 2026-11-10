@@ -12,6 +12,7 @@ body {
 
 main {
   max-width: 64rem;
+  overflow-wrap: anywhere;
   margin: 0 auto;
   padding: 1rem;
 }

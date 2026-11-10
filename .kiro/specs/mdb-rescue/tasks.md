@@ -91,7 +91,7 @@
     - The export holds `images/Products/1_Photo.bmp` to `8_Photo.bmp`.
   - Requirements: 3, 4, 5.
 
-- [ ] 9. Accessibility
+- [x] 9. Accessibility
   - Files: `index.html`, `src/main.ts`, `src/style.css`, `test/page.test.ts`.
   - Tests: the test reads `index.html` as text and checks `lang="en"`, the CSP tag, a `<label>` for
     the file input and the code page select, and `role="status"`. It reads `src/main.ts` and checks

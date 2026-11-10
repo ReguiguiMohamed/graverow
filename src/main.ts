@@ -112,7 +112,7 @@ function showTable(name: string) {
   const columns = info.columns.map((c) => ({ label: db!.label(c.name, cp), type: c.type }))
   for (const c of columns) {
     const th = document.createElement('th')
-    th.scope = 'col'
+    th.setAttribute('scope', 'col')
     th.textContent = c.label
     head.append(th)
   }
@@ -121,7 +121,7 @@ function showTable(name: string) {
     const tr = body.insertRow()
     for (const c of columns) {
       const td = tr.insertCell()
-      td.dir = 'auto'
+      td.setAttribute('dir', 'auto')
       td.append(cellValue(row[c.label], c.type, tableLabel, c.label, i + 1))
     }
   })
