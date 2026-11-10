@@ -28,7 +28,7 @@
       returns its path, and a BMP is cut at its size field.
   - Requirements: 4.
 
-- [ ] 4. Read
+- [x] 4. Read
   - Files: `src/read.ts`, `src/patch/*.ts`, `vite.config.ts`, `test/read.test.ts`,
     `test/dates.test.ts`, `test/fixtures/dates.json`, `test/fixtures/password-jet3.mdb`,
     `test/fixtures/password-jet3.json`.
