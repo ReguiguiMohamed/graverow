@@ -13,6 +13,14 @@ beforeAll(async () => {
   for (const { cp } of CODE_PAGES) await loadTable(cp)
 })
 
+describe('CODE_PAGES', () => {
+  it('names the encoding that decodes the same as the table', () => {
+    const name = CODE_PAGES.find((c) => c.cp === 1256)!.name
+    const bytes = Uint8Array.of(0x81, 0x8d, 0x8f, 0x90)
+    expect(new TextDecoder(name).decode(bytes)).toBe(decode(bytes, 1256))
+  })
+})
+
 describe('decode', () => {
   for (const { cp, name } of CODE_PAGES) {
     it(`decodes every string of ${name} to its code points`, () => {
