@@ -39,6 +39,15 @@ describe('decode', () => {
     expect(decode(Uint8Array.of(0x81, 0x8d, 0x8f, 0x90), 1256)).toBe('پچڈگ')
   })
 
+  it('keeps every character of input longer than one 8192 point chunk', () => {
+    const bytes = new Uint8Array(20000)
+    for (let i = 0; i < bytes.length; i++) bytes[i] = 0x41 + (i % 26)
+    const expected = Array.from(bytes, (b) => String.fromCharCode(b)).join('')
+    const out = decode(bytes, 1252)
+    expect(out.length).toBe(20000)
+    expect(out).toBe(expected)
+  })
+
   it('throws for a table that is not loaded', () => {
     expect(() => decode(Uint8Array.of(0x41), 1)).toThrow()
   })
