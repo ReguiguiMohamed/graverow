@@ -58,6 +58,20 @@ describe('hard names export', () => {
   })
 })
 
+describe('replication ID export', () => {
+  it('writes upper case GUIDs with braces', () => {
+    const db = {
+      tables: [{ name: 'T', rowCount: 1, columns: [{ name: 'G', type: 'repid' }] }],
+      label: (name: string) => name,
+      rows: () => [{ G: '8e39276a-bca8-4ac4-891e-49911d8438dd' }],
+    } as unknown as Parameters<typeof exportZip>[0]
+    const sqlite = new SQL.Database(unzipSync(exportZip(db, 1252, SQL))['database.sqlite'])
+    const got = sqlite.exec('SELECT G FROM T')[0].values[0][0]
+    sqlite.close()
+    expect(got).toBe('{8E39276A-BCA8-4AC4-891E-49911D8438DD}')
+  })
+})
+
 describe('nameMaker', () => {
   it('gives x, X and x~2 three distinct names', () => {
     const make = nameMaker()

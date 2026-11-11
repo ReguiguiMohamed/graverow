@@ -63,6 +63,7 @@ export function exportZip(db: Rescued, cp: number, SQL: SqlJsStatic): Uint8Array
             files[path] = ole.data
             return path
           }
+          if (c.type === 'repid') return `{${String(value).toUpperCase()}}`
           if (value instanceof Date) return value.toISOString().slice(0, -1)
           if (value instanceof Uint8Array) return value
           if (typeof value === 'number' || typeof value === 'string') return value
