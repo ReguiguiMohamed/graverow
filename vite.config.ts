@@ -12,7 +12,7 @@ export default defineConfig({
       },
       // mdb-reader 3.2.0 flips currency and replication ID bytes in its page buffer and
       // reads dates in the local time zone. These match only the imports in its data/index.js.
-      ...['currency', 'repid', 'datetime'].map((name) => ({
+      ...['currency', 'repid', 'datetime', 'ole'].map((name) => ({
         find: new RegExp(`^\\./${name}\\.js$`),
         replacement: fileURLToPath(new URL(`./src/patch/${name}.ts`, import.meta.url)),
       })),
