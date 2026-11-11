@@ -33,14 +33,24 @@ describe('readOLE on damaged page chains', () => {
     expect([...readOLE(header(5, 0x00, 256), null, db)]).toEqual([1, 2, 3, 4, 5])
   })
 
-  it('stops when a page links to itself', () => {
+  it('rejects a page that links to itself before the length is filled', () => {
     const db = pages({ 256: row(256, [1, 2, 3]) })
-    expect([...readOLE(header(1_000_000, 0x00, 256), null, db)].slice(0, 3)).toEqual([1, 2, 3])
+    expect(() => readOLE(header(1_000_000, 0x00, 256), null, db)).toThrow('damaged')
   })
 
-  it('stops when two pages link to each other', () => {
+  it('rejects two pages that link to each other', () => {
     const db = pages({ 256: row(512, [1]), 512: row(256, [2]) })
-    expect([...readOLE(header(1_000_000, 0x00, 256), null, db)].slice(0, 2)).toEqual([1, 2])
+    expect(() => readOLE(header(1_000_000, 0x00, 256), null, db)).toThrow('damaged')
+  })
+
+  it('rejects a chain that ends before the length is filled', () => {
+    const db = pages({ 256: row(0, [1, 2]) })
+    expect(() => readOLE(header(5, 0x00, 256), null, db)).toThrow('damaged')
+  })
+
+  it('rejects a page row with no data', () => {
+    const db = pages({ 256: row(0, []) })
+    expect(() => readOLE(header(5, 0x00, 256), null, db)).toThrow('damaged')
   })
 
   it('stops reading once the length is filled', () => {
