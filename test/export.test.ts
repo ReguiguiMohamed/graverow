@@ -4,7 +4,7 @@ import initSqlJs, { type SqlJsStatic } from 'sql.js'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { loadTable } from '../src/codepage'
 import { exportZip, nameMaker } from '../src/export'
-import { openDatabase } from '../src/read'
+import { DAMAGED, openDatabase } from '../src/read'
 
 const fixture = (name: string) => new URL(`./fixtures/${name}`, import.meta.url)
 const raw = JSON.parse(readFileSync(fixture('hard-names-raw.json'), 'utf8')) as {
@@ -135,5 +135,22 @@ describe('nameMaker', () => {
     expect(make('con')).toBe('_con')
     expect(make('end. ')).toBe('end')
     expect(make('..')).toBe('_')
+  })
+})
+
+describe('damaged names', () => {
+  const stub = (name: string) =>
+    ({
+      tables: [{ name, columns: [{ name: 'ID', type: 'long' }] }],
+      label: (n: string) => n,
+      rows: () => [],
+    }) as unknown as Parameters<typeof exportZip>[0]
+
+  it('reports a damaged file for a table name holding a NUL', () => {
+    expect(() => exportZip(stub('ID\u0004Name\u00ff\u00ff\u0000x'), 1252, SQL)).toThrow(DAMAGED)
+  })
+
+  it('still exports a valid name', () => {
+    expect(() => exportZip(stub('Orders'), 1252, SQL)).not.toThrow()
   })
 })

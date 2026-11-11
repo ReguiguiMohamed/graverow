@@ -1,7 +1,7 @@
 import { zipSync } from 'fflate'
 import type { SqlJsStatic, SqlValue } from 'sql.js'
 import { unwrapOle } from './ole'
-import type { Rescued } from './read'
+import { DAMAGED, type Rescued } from './read'
 
 const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i
 
@@ -18,7 +18,11 @@ export function nameMaker(): (name: string) => string {
   }
 }
 
-const quote = (name: string) => `"${name.replaceAll('"', '""')}"`
+// SQLite reads SQL text up to the first NUL, so a name holding one cannot be quoted.
+const quote = (name: string) => {
+  if (name.includes('\u0000')) throw new Error(DAMAGED)
+  return `"${name.replaceAll('"', '""')}"`
+}
 
 const SQL_TYPE: Record<string, string> = {
   byte: 'INTEGER',
