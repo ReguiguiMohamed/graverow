@@ -72,6 +72,20 @@ describe('replication ID export', () => {
   })
 })
 
+describe('boolean export', () => {
+  it('writes true as 1 and false as 0', () => {
+    const db = {
+      tables: [{ name: 'T', rowCount: 2, columns: [{ name: 'B', type: 'boolean' }] }],
+      label: (name: string) => name,
+      rows: () => [{ B: true }, { B: false }],
+    } as unknown as Parameters<typeof exportZip>[0]
+    const sqlite = new SQL.Database(unzipSync(exportZip(db, 1252, SQL))['database.sqlite'])
+    const got = sqlite.exec('SELECT B FROM T')[0].values.map((r) => r[0])
+    sqlite.close()
+    expect(got).toEqual([1, 0])
+  })
+})
+
 describe('nameMaker', () => {
   it('gives x, X and x~2 three distinct names', () => {
     const make = nameMaker()
