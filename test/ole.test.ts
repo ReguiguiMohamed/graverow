@@ -176,6 +176,17 @@ describe('unwrapOle on generated objects', () => {
     )
   })
 
+  it('returns the path of a Package that is a link', () => {
+    fc.assert(
+      fc.property(name, name, (n, path) => {
+        const native = cat(u16(2), zeroTerm(n), zeroTerm(path), u32(0x010000))
+        const got = unwrapOle(oleValue('Package', native))
+        expect(got.kind).toBe('link')
+        expect(got.link).toBe(String.fromCharCode(...ascii(path)))
+      }),
+    )
+  })
+
   it('cuts a BMP at its size field', () => {
     fc.assert(
       fc.property(
