@@ -93,6 +93,13 @@ it('shows 200 rows of a longer table and says so', async () => {
   expect(elements.get('limit')!.textContent).toBe('Only the first 200 of 250 rows are shown.')
 })
 
+it('locks the code page selector for a Jet 4 file', async () => {
+  await openFirstTable()
+  const select = elements.get('codepage')!
+  expect(select.disabled).toBe(true)
+  expect(select.value).toBe('1252')
+})
+
 it('shows true as Yes and false as No', async () => {
   const body = await openFirstTable()
   expect(body.children[0].children[1].texts).toEqual(['Yes'])
