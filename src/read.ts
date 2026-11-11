@@ -79,11 +79,15 @@ export function openDatabase(data: Uint8Array): Rescued {
     hasPassword = reader.getPassword() !== null
     skippedLinked = reader.getTableNames({ normalTables: false, linkedTables: true }).length
     tables = reader.getTableNames({ normalTables: true, systemTables: false, linkedTables: false }).map((name) => {
+      // Damaged catalog rows can give a table or column with no name.
+      if (typeof name !== 'string') throw new Error(DAMAGED)
       const table = reader.getTable(name)
+      const columns = table.getColumns()
+      if (columns.some((c) => typeof c.name !== 'string')) throw new Error(DAMAGED)
       return {
         name,
         rowCount: table.rowCount,
-        columns: table.getColumns().map((c) => ({ name: c.name, type: c.type })),
+        columns: columns.map((c) => ({ name: c.name, type: c.type })),
       }
     })
   } catch {
