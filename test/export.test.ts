@@ -79,6 +79,11 @@ describe('nameMaker', () => {
     expect(new Set(names.map((n) => n.toLowerCase())).size).toBe(3)
   })
 
+  it('numbers case-insensitive duplicates with a tilde suffix', () => {
+    const make = nameMaker()
+    expect(['x', 'X', 'x', 'a', 'A'].map(make)).toEqual(['x', 'X~2', 'x~3', 'a', 'A~2'])
+  })
+
   it('replaces bad characters and reserved names', () => {
     const make = nameMaker()
     expect(make('a:b')).toBe('a_b')
