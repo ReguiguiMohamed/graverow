@@ -6,6 +6,7 @@ class El {
   listeners: Record<string, (e?: unknown) => void> = {}
   dataset: Record<string, string> = {}
   textContent = ''
+  texts: string[] = []
   hidden = false
   value = ''
   disabled = false
@@ -21,6 +22,7 @@ class El {
   add() {}
   append(...n: El[]) {
     this.children.push(...n.filter((x) => x instanceof El))
+    this.texts.push(...n.filter((x): x is never => typeof x === 'string'))
   }
   replaceChildren(...n: El[]) {
     this.children = []
@@ -59,23 +61,40 @@ vi.mock('../src/read', () => ({
     hasPassword: false,
     codePageFromHeader: 1252,
     skippedLinked: 0,
-    tables: [{ name: 'T', rowCount: ROWS, columns: [{ name: 'A', type: 'text' }] }],
+    tables: [
+      {
+        name: 'T',
+        rowCount: ROWS,
+        columns: [
+          { name: 'A', type: 'text' },
+          { name: 'B', type: 'boolean' },
+        ],
+      },
+    ],
     label: (s: string) => s,
-    rows: () => Array.from({ length: ROWS }, (_, i) => ({ A: `row ${i}` })),
+    rows: () => Array.from({ length: ROWS }, (_, i) => ({ A: `row ${i}`, B: i === 0 })),
   }),
 }))
 
-it('shows 200 rows of a longer table and says so', async () => {
+async function openFirstTable() {
   await import('../src/main')
   const file = { name: 'a.mdb', arrayBuffer: async () => new ArrayBuffer(0) }
   const input = elements.get('file')!
   input.files = [file]
   input.listeners.change()
   await new Promise((r) => setTimeout(r, 0))
-
   elements.get('tables')!.children[0].children[0].listeners.click()
+  return elements.get('grid')!.children[0]
+}
 
-  const table = elements.get('grid')!.children[0]
+it('shows 200 rows of a longer table and says so', async () => {
+  const table = await openFirstTable()
   expect(table.children).toHaveLength(200)
   expect(elements.get('limit')!.textContent).toBe('Only the first 200 of 250 rows are shown.')
+})
+
+it('shows true as Yes and false as No', async () => {
+  const body = await openFirstTable()
+  expect(body.children[0].children[1].texts).toEqual(['Yes'])
+  expect(body.children[1].children[1].texts).toEqual(['No'])
 })
