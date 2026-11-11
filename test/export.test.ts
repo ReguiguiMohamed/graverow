@@ -86,6 +86,37 @@ describe('boolean export', () => {
   })
 })
 
+describe('linked OLE export', () => {
+  it('writes the link path with a "linked: " prefix and no image file', () => {
+    const str = (s: string) => {
+      const b = new Uint8Array(4 + s.length + 1)
+      new DataView(b.buffer).setUint32(0, s.length + 1, true)
+      b.set(Buffer.from(s, 'latin1'), 4)
+      return b
+    }
+    const parts = [
+      Uint8Array.from([0x15, 0x1c, 4, 0, 0, 0, 0, 0, 1, 0, 0, 0]),
+      str('StaticDib'),
+      str(''),
+      str(''),
+      str('C:\\pics\\a.bmp'),
+    ]
+    const ole = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
+    parts.reduce((at, p) => (ole.set(p, at), at + p.length), 0)
+    const db = {
+      tables: [{ name: 'T', rowCount: 1, columns: [{ name: 'O', type: 'ole' }] }],
+      label: (name: string) => name,
+      rows: () => [{ O: ole }],
+    } as unknown as Parameters<typeof exportZip>[0]
+    const out = unzipSync(exportZip(db, 1252, SQL))
+    const sqlite = new SQL.Database(out['database.sqlite'])
+    const got = sqlite.exec('SELECT O FROM T')[0].values[0][0]
+    sqlite.close()
+    expect(got).toBe('linked: C:\\pics\\a.bmp')
+    expect(Object.keys(out)).toEqual(['database.sqlite'])
+  })
+})
+
 describe('nameMaker', () => {
   it('gives x, X and x~2 three distinct names', () => {
     const make = nameMaker()
