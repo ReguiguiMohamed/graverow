@@ -8,7 +8,12 @@ describe('damaged catalog names', () => {
   for (const name of readdirSync(dir)) {
     it(`${name} gives the damaged-file error`, () => {
       const bytes = new Uint8Array(readFileSync(new URL(name, dir)))
-      expect(() => openDatabase(bytes)).toThrow(DAMAGED)
+      // Some damage only shows when the rows are read.
+      const readAll = () => {
+        const db = openDatabase(bytes)
+        for (const t of db.tables) db.rows(t.name, 1252)
+      }
+      expect(readAll).toThrow(DAMAGED)
     })
   }
 })

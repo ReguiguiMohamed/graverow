@@ -1,0 +1,59 @@
+interface DataPageFormat {
+  pageSize: number
+  dataPage: { recordCountOffset: number; record: { countOffset: number } }
+}
+
+type Slot = [page: Uint8Array, start: number, end: number]
+
+const OFFSET_MASK = 0x1fff
+const OVERFLOW = 0x4000
+const SKIP = 0x8000
+
+// mdb-reader skips overflow pointers and reads the moved row in place on its own page, which
+// puts moved rows out of order. This follows each pointer so rows come back in slot order.
+export function rowSlots(
+  first: Uint8Array,
+  format: DataPageFormat,
+  getDataPage: (page: number) => Uint8Array,
+): Slot[] {
+  const slots: Slot[] = []
+  const count = (page: Uint8Array) => readU16(page, format.dataPage.recordCountOffset)
+  const slotAt = (page: Uint8Array, row: number) =>
+    readU16(page, format.dataPage.record.countOffset + 2 + row * 2)
+  const bounds = (page: Uint8Array, row: number): [number, number] => {
+    const start = slotAt(page, row) & OFFSET_MASK
+    const next =
+      row === 0 ? format.pageSize : readU16(page, format.dataPage.record.countOffset + row * 2) & OFFSET_MASK
+    return [start, next - 1]
+  }
+
+  for (let row = 0; row < count(first); row++) {
+    let flags = slotAt(first, row)
+    if (flags & SKIP) continue
+    let page = first
+    let at = row
+    const seen = new Set<string>()
+    while (flags & OVERFLOW) {
+      const [start] = bounds(page, at)
+      const pointer = readU32(page, start)
+      at = pointer & 0xff
+      const key = String(pointer)
+      if (seen.has(key)) throw new Error('Overflow pointers form a loop')
+      seen.add(key)
+      page = getDataPage(pointer >>> 8)
+      if (at >= count(page)) throw new Error('Overflow pointer is outside its page')
+      flags = slotAt(page, at)
+    }
+    const [start, end] = bounds(page, at)
+    slots.push([page, start, end])
+  }
+  return slots
+}
+
+function readU16(page: Uint8Array, at: number): number {
+  return page[at] | (page[at + 1] << 8)
+}
+
+function readU32(page: Uint8Array, at: number): number {
+  return (readU16(page, at) | (readU16(page, at + 2) << 16)) >>> 0
+}

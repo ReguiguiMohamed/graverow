@@ -1,7 +1,37 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
+const ROWS_MODULE = fileURLToPath(new URL('./src/patch/rows.ts', import.meta.url)).replaceAll('\\', '/')
+
+// Table.js imports its own package by relative path, so it cannot be aliased. Two exact edits
+// route its row reading through src/patch/rows.ts. A miss throws so the build and tests fail.
+const EDITS: [from: string, to: string][] = [
+  [
+    'const recordOffsets = this.#getRecordOffsets(pageBuffer);',
+    'const recordOffsets = __rowSlots(pageBuffer, this.#database.format, (p) => this.#getDataPage(p));',
+  ],
+  [
+    'const recordsOnPage = this.#getDataFromPage(pageBuffer, recordOffsetsToLoad, columns);',
+    'const recordsOnPage = recordOffsetsToLoad.flatMap(([p, s, e]) => this.#getDataFromPage(p, [[s, e]], columns));',
+  ],
+]
+
+const mdbRows = {
+  name: 'mdb-reader-rows',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!/mdb-reader\/lib\/(node|browser)\/Table\.js$/.test(id.split('?')[0].replaceAll('\\', '/'))) return null
+    let out = code
+    for (const [from, to] of EDITS) {
+      if (out.split(from).length !== 2) throw new Error(`mdb-reader Table.js: expected one match for ${from}`)
+      out = out.replace(from, () => to)
+    }
+    return { code: `import { rowSlots as __rowSlots } from ${JSON.stringify(ROWS_MODULE)};\n${out}`, map: null }
+  },
+}
+
 export default defineConfig({
+  plugins: [mdbRows],
   build: { target: 'es2022', assetsInlineLimit: 0 },
   resolve: {
     // mdb-reader's own Windows-1252 table drops bytes 81, 8D, 8F, 90 and 9D. Never remove this.

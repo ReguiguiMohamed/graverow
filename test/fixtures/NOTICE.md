@@ -15,3 +15,8 @@ The eight pictures in the Products table come from Wikimedia Commons. Each one i
 | 6 | Mini Flourless Chocolate Cake | Andy Li | https://commons.wikimedia.org/wiki/File:Mini_Flourless_Chocolate_Cake_-_GAIL%27s_2025-01-08.jpg | CC0 1.0 |
 | 7 | Bread, fresh from the oven | Daderot | https://commons.wikimedia.org/wiki/File:Bread,_fresh_from_the_oven_-_Massachusetts.jpg | CC0 1.0 |
 | 8 | Photograph of Bread | Loganm23 | https://commons.wikimedia.org/wiki/File:Photograph_of_Bread.jpg | CC0 1.0 |
+
+# Notice for jackcess-019.mdb
+
+`jackcess-019.mdb` is a copy of a test file from the Jackcess project, released under the Apache
+License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). It is not changed.
