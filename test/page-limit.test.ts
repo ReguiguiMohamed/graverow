@@ -87,6 +87,13 @@ async function openFirstTable() {
   return elements.get('grid')!.children[0]
 }
 
+it('reveals the workspace when a database opens', async () => {
+  const work = document.getElementById('work') as unknown as El
+  work.hidden = true
+  await openFirstTable()
+  expect(work.hidden).toBe(false)
+})
+
 it('shows 200 rows of a longer table and says so', async () => {
   const table = await openFirstTable()
   expect(table.children).toHaveLength(200)
