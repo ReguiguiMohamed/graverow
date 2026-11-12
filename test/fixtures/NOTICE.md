@@ -20,3 +20,10 @@ The eight pictures in the Products table come from Wikimedia Commons. Each one i
 
 `jackcess-019.mdb` is a copy of a test file from the Jackcess project, released under the Apache
 License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). It is not changed.
+
+# Notice for memo-70000.mdb
+
+`memo-70000.mdb` is a Jet 3 database written for this project with Access 97 tooling. Its data is made up
+(a 70,000 character memo of M, short test strings, numbers). It is released under the MIT license of
+this repository.
+
