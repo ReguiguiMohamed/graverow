@@ -30,8 +30,23 @@ const mdbRows = {
   },
 }
 
+// readMemo follows long value rows until a zero link. A repeated row means a loop, which would
+// otherwise run until the claimed length is reached.
+const MEMO_LOOP_GUARD =
+  "const __seen = new Set(); do { if (__seen.has(pageRow)) throw new Error('Memo page chain is damaged'); __seen.add(pageRow);"
+
+const mdbMemo = {
+  name: 'mdb-reader-memo',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!/mdb-reader\/lib\/(node|browser)\/data\/memo\.js$/.test(id.split('?')[0].replaceAll('\\', '/'))) return null
+    if (code.split('do {').length !== 2) throw new Error('mdb-reader memo.js: expected one match for do {')
+    return { code: code.replace('do {', () => MEMO_LOOP_GUARD), map: null }
+  },
+}
+
 export default defineConfig({
-  plugins: [mdbRows],
+  plugins: [mdbRows, mdbMemo],
   build: { target: 'es2022', assetsInlineLimit: 0 },
   resolve: {
     // mdb-reader's own Windows-1252 table drops bytes 81, 8D, 8F, 90 and 9D. Never remove this.
