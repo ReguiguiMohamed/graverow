@@ -6,7 +6,6 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { loadTable } from '../src/codepage'
 import { exportZip } from '../src/export'
 import { openDatabase } from '../src/read'
-import { compareRows } from './rows'
 
 const ORACLE_DIR = process.env.ORACLE_DIR ?? ''
 const zone = (process.env.TZ ?? 'UTC').replaceAll('/', '-')
@@ -131,8 +130,16 @@ function compare(id: string, app: Dump, jackcess: Dump): Omit<Difference, 'known
       if (at !== jt) add(name, null, column, at, jt)
       else pairs.push({ name: column, type: at as string, ai, ji })
     }
-    const columns = pairs.map((p) => ({ ...p, norm: (v: unknown) => normalize(p.type, v) }))
-    for (const d of compareRows(a.rows, j.rows, columns)) add(name, d.row, d.column, d.app, d.jackcess)
+    if (a.rows.length !== j.rows.length) add(name, null, null, a.rows.length, j.rows.length)
+    for (let row = 0; row < Math.min(a.rows.length, j.rows.length); row++) {
+      for (const p of pairs) {
+        const av = a.rows[row][p.ai]
+        const jv = j.rows[row][p.ji]
+        if (JSON.stringify(normalize(p.type, av)) !== JSON.stringify(normalize(p.type, jv))) {
+          add(name, row, p.name, av, jv)
+        }
+      }
+    }
   }
   return out
 }
