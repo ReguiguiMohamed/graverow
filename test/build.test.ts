@@ -1,6 +1,8 @@
+import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { build } from 'vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -36,6 +38,29 @@ describe('built page', () => {
     const refs = [...html.matchAll(/\b(?:src|href)="([^"]+)"/g)].map((m) => m[1])
     expect(refs.length).toBeGreaterThan(0)
     for (const ref of refs) expect(ref).toMatch(/^\/(?!\/)/)
+  })
+
+  it('starts without a process global', () => {
+    const entry = /<script[^>]*\bsrc="\/([^"]+)"/.exec(html)![1]
+    // Every DOM lookup returns a stand-in that accepts any use, so only a startup error can fail.
+    const script = `
+      const any = new Proxy(function () {}, {
+        get: (_, k) => (k === Symbol.toPrimitive ? () => '' : any),
+        apply: () => any,
+        construct: () => any,
+        set: () => true,
+      })
+      globalThis.document = any
+      globalThis.Option = any
+      globalThis.window = globalThis
+      globalThis.location = { href: 'http://localhost/' }
+      delete globalThis.process
+      await import(${JSON.stringify(pathToFileURL(join(out, entry)).href)})
+      console.log('started')
+    `
+    const run = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8' })
+    expect(run.stderr).not.toMatch(/ReferenceError/)
+    expect(run.stdout).toContain('started')
   })
 
   it('has no outside address in any script', () => {
