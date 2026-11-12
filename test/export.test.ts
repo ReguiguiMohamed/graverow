@@ -150,6 +150,42 @@ describe('damaged names', () => {
     expect(() => exportZip(stub('ID\u0004Name\u00ff\u00ff\u0000x'), 1252, SQL)).toThrow(DAMAGED)
   })
 
+  it('reports a damaged file when table names repeat, even in ASCII case', () => {
+    const db = (names: string[]) =>
+      ({
+        tables: names.map((name) => ({ name, rowCount: 1, columns: [{ name: 'ID', type: 'long' }] })),
+        label: (n: string) => n,
+        rows: () => [{ ID: 1 }],
+      }) as unknown as Parameters<typeof exportZip>[0]
+    expect(() => exportZip(db(['aXb', 'aXb']), 1252, SQL)).toThrow(DAMAGED)
+    expect(() => exportZip(db(['aXb', 'AXB']), 1252, SQL)).toThrow(DAMAGED)
+  })
+
+  it('reports a damaged file when column names repeat in one table', () => {
+    const db = {
+      tables: [{ name: 'T', rowCount: 1, columns: [{ name: 'v', type: 'long' }, { name: 'V', type: 'long' }] }],
+      label: (n: string) => n,
+      rows: () => [{ v: 1, V: 2 }],
+    } as unknown as Parameters<typeof exportZip>[0]
+    expect(() => exportZip(db, 1252, SQL)).toThrow(DAMAGED)
+  })
+
+  it('keeps names that SQLite treats as distinct unchanged', () => {
+    const db = {
+      tables: [
+        { name: 'é', rowCount: 1, columns: [{ name: 'ID', type: 'long' }] },
+        { name: 'É', rowCount: 1, columns: [{ name: 'ID', type: 'long' }] },
+        { name: 'Orders', rowCount: 1, columns: [{ name: 'ID', type: 'long' }] },
+      ],
+      label: (n: string) => n,
+      rows: () => [{ ID: 1 }],
+    } as unknown as Parameters<typeof exportZip>[0]
+    const sqlite = new SQL.Database(unzipSync(exportZip(db, 1252, SQL))['database.sqlite'])
+    const names = sqlite.exec("SELECT name FROM sqlite_master WHERE type = 'table'")[0].values.map((r) => r[0])
+    sqlite.close()
+    expect(names).toEqual(['é', 'É', 'Orders'])
+  })
+
   it('still exports a valid name', () => {
     expect(() => exportZip(stub('Orders'), 1252, SQL)).not.toThrow()
   })

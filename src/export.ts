@@ -35,25 +35,41 @@ const SQL_TYPE: Record<string, string> = {
   binary: 'BLOB',
 }
 
+// SQLite folds only ASCII letters when it compares names, so "É" and "é" stay distinct.
+// A repeated name cannot be kept as the Jet name, and rows are looked up by table name.
+function uniqueSqlNames(): (name: string) => string {
+  const taken = new Set<string>()
+  return (name) => {
+    const key = name.replace(/[A-Z]/g, (c) => c.toLowerCase())
+    if (taken.has(key)) throw new Error(DAMAGED)
+    taken.add(key)
+    return name
+  }
+}
+
 export function exportZip(db: Rescued, cp: number, SQL: SqlJsStatic): Uint8Array {
   const sqlite = new SQL.Database()
   const files: Record<string, Uint8Array> = {}
   try {
     const tableName = nameMaker()
+    const sqlTableName = uniqueSqlNames()
     for (const table of db.tables) {
       const label = db.label(table.name, cp)
       const dir = tableName(label)
+      const sqlTable = sqlTableName(label)
       const columnName = nameMaker()
+      const sqlColumnName = uniqueSqlNames()
       const columns = table.columns.map((c) => ({
         label: db.label(c.name, cp),
+        sql: sqlColumnName(db.label(c.name, cp)),
         type: c.type,
         file: columnName(db.label(c.name, cp)),
       }))
       sqlite.run(
-        `CREATE TABLE ${quote(label)} (${columns.map((c) => `${quote(c.label)} ${SQL_TYPE[c.type] ?? 'TEXT'}`).join(', ')})`,
+        `CREATE TABLE ${quote(sqlTable)} (${columns.map((c) => `${quote(c.sql)} ${SQL_TYPE[c.type] ?? 'TEXT'}`).join(', ')})`,
       )
       const insert = sqlite.prepare(
-        `INSERT INTO ${quote(label)} VALUES (${columns.map(() => '?').join(', ')})`,
+        `INSERT INTO ${quote(sqlTable)} VALUES (${columns.map(() => '?').join(', ')})`,
       )
       db.rows(table.name, cp).forEach((row, index) => {
         const values = columns.map((c): SqlValue => {
