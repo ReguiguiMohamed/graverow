@@ -40,6 +40,12 @@ describe('built page', () => {
     for (const ref of refs) expect(ref).toMatch(/^\/(?!\/)/)
   })
 
+  it('names an icon file that exists, so the browser does not ask for /favicon.ico', () => {
+    const href = /<link[^>]*rel="icon"[^>]*href="\/([^"]+)"/.exec(html)?.[1]
+    expect(href).toBeDefined()
+    expect(readdirSync(out)).toContain(href)
+  })
+
   it('starts without a process global', () => {
     const entry = /<script[^>]*\bsrc="\/([^"]+)"/.exec(html)![1]
     // Every DOM lookup returns a stand-in that accepts any use, so only a startup error can fail.
