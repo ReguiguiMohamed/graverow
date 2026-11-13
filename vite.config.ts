@@ -46,6 +46,7 @@ const mdbMemo = {
 }
 
 export default defineConfig({
+  base: './',
   plugins: [mdbRows, mdbMemo],
   build: { target: 'es2022', assetsInlineLimit: 0 },
   resolve: {
