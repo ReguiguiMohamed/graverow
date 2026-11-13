@@ -105,6 +105,7 @@ function showTable(name: string) {
     button.setAttribute('aria-pressed', String(button.dataset.table === name))
   }
   tableTitle.textContent = tableLabel
+  tableTitle.hidden = !tableLabel
   limit.textContent =
     rows.length > MAX_ROWS ? `Only the first ${MAX_ROWS} of ${rows.length} rows are shown.` : ''
 
@@ -168,6 +169,7 @@ async function openFile(file: File) {
       : 'The text in this file is already Unicode.'
     grid.replaceChildren()
     tableTitle.textContent = ''
+    tableTitle.hidden = true
     limit.textContent = ''
     showTableList()
     work.hidden = false
