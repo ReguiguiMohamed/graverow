@@ -52,10 +52,12 @@ Data flow: file bytes -> `openDatabase` -> table list and rows -> grid (`main.ts
 - **Signatures:**
   - `export const CODE_PAGES: { cp: number; name: string }[]`, which gains 1258.
   - `export async function loadTable(cp: number): Promise<void>`
+  - `export async function loadAllTables(): Promise<void>`
   - `export function decode(bytes: Uint8Array, cp: number): string`
   - `export function recode(text: string, cp: number): string`
 - **How it works:**
-  - The tables are loaded with dynamic `import()` when a page is picked.
+  - The tables are loaded with dynamic `import()`. `main.ts` awaits `loadAllTables` and the sql.js
+    wasm fetch at the top level, so the page makes no request after it has loaded.
   - `decode` walks the bytes. A lead byte with a byte after it uses `double`. Everything else uses
     `single`.
   - `recode` turns the latin1 text from mdb-reader back into bytes and calls `decode`.

@@ -2,7 +2,7 @@ import './process'
 import initSqlJs, { type SqlJsStatic } from 'sql.js'
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url'
 import './style.css'
-import { CODE_PAGES, loadTable } from './codepage'
+import { CODE_PAGES, loadAllTables, loadTable } from './codepage'
 import { exportZip } from './export'
 import { unwrapOle } from './ole'
 import { openDatabase, PASSWORD_NOTE, type Rescued } from './read'
@@ -28,7 +28,7 @@ let db: Rescued | null = null
 let fileName = ''
 let current: string | null = null
 let urls: string[] = []
-let sql: Promise<SqlJsStatic> | null = null
+let sql: Promise<SqlJsStatic> | null = initSqlJs({ locateFile: () => wasmUrl })
 
 function say(message: string, error = false) {
   status.textContent = message
@@ -178,6 +178,11 @@ async function openFile(file: File) {
 }
 
 for (const { cp, name } of CODE_PAGES) select.add(new Option(name, String(cp)))
+
+// Every code page and the wasm file are fetched while the page starts, so opening or exporting a
+// file later needs no request. A failed fetch is tried again when it is used.
+await Promise.allSettled([loadAllTables(), sql])
+sql?.catch(() => (sql = null))
 
 select.addEventListener('change', async () => {
   try {

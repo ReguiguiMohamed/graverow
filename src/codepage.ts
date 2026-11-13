@@ -30,6 +30,10 @@ export async function loadTable(cp: number): Promise<void> {
   tables.set(cp, (mod.default ?? mod) as Table)
 }
 
+export async function loadAllTables(): Promise<void> {
+  await Promise.all(CODE_PAGES.map((c) => loadTable(c.cp)))
+}
+
 export function decode(bytes: Uint8Array, cp: number): string {
   const table = tables.get(cp)
   if (!table) throw new Error(`Code page ${cp} is not loaded`)

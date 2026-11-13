@@ -37,19 +37,22 @@ describe('built page', () => {
   it('loads only local files', () => {
     const refs = [...html.matchAll(/\b(?:src|href)="([^"]+)"/g)].map((m) => m[1])
     expect(refs.length).toBeGreaterThan(0)
-    for (const ref of refs) expect(ref).toMatch(/^\/(?!\/)/)
+    for (const ref of refs) expect(ref).toMatch(/^(?:\.\/|\/(?!\/))/)
   })
 
   it('names an icon file that exists, so the browser does not ask for /favicon.ico', () => {
-    const href = /<link[^>]*rel="icon"[^>]*href="\/([^"]+)"/.exec(html)?.[1]
+    const href = /<link[^>]*rel="icon"[^>]*href="(?:\.\/|\/)([^"]+)"/.exec(html)?.[1]
     expect(href).toBeDefined()
     expect(readdirSync(out)).toContain(href)
   })
 
-  it('starts without a process global', () => {
-    const entry = /<script[^>]*\bsrc="\/([^"]+)"/.exec(html)![1]
-    // Every DOM lookup returns a stand-in that accepts any use, so only a startup error can fail.
+  // Every DOM lookup returns a stand-in that accepts any use, so only a startup error can fail.
+  // fetch serves the built files from disk and records what was asked for.
+  function start(after: string) {
+    const entry = /<script[^>]*\bsrc="(?:\.\/|\/)([^"]+)"/.exec(html)![1]
     const script = `
+      const { readFileSync } = await import('node:fs')
+      const { fileURLToPath } = await import('node:url')
       const any = new Proxy(function () {}, {
         get: (_, k) => (k === Symbol.toPrimitive ? () => '' : any),
         apply: () => any,
@@ -60,13 +63,28 @@ describe('built page', () => {
       globalThis.Option = any
       globalThis.window = globalThis
       globalThis.location = { href: 'http://localhost/' }
+      const asked = []
+      globalThis.fetch = async (url) => {
+        asked.push(String(url))
+        const body = readFileSync(fileURLToPath(String(url)))
+        return new Response(body, { headers: { 'content-type': 'application/wasm' } })
+      }
       delete globalThis.process
       await import(${JSON.stringify(pathToFileURL(join(out, entry)).href)})
-      console.log('started')
+      ${after}
     `
-    const run = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8' })
+    return spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8' })
+  }
+
+  it('starts without a process global', () => {
+    const run = start("console.log('started')")
     expect(run.stderr).not.toMatch(/ReferenceError/)
     expect(run.stdout).toContain('started')
+  })
+
+  it('fetches the wasm file before the page has finished starting', () => {
+    const run = start("console.log(asked.some((u) => u.endsWith('.wasm')) ? 'asked' : 'not asked')")
+    expect(run.stdout.trim()).toBe('asked')
   })
 
   it('has no outside address in any script', () => {

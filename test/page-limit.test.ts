@@ -54,6 +54,7 @@ vi.stubGlobal('document', {
 vi.stubGlobal('Option', class {})
 
 const ROWS = 250
+vi.mock('sql.js', () => ({ default: async () => ({}) }))
 vi.mock('../src/read', () => ({
   PASSWORD_NOTE: '',
   openDatabase: () => ({

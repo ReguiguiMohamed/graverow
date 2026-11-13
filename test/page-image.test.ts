@@ -54,6 +54,7 @@ vi.stubGlobal('Option', class {})
 URL.createObjectURL = () => 'blob:picture'
 URL.revokeObjectURL = () => {}
 
+vi.mock('sql.js', () => ({ default: async () => ({}) }))
 vi.mock('../src/read', () => ({
   PASSWORD_NOTE: '',
   openDatabase: () => ({
