@@ -181,11 +181,6 @@ async function openFile(file: File) {
 
 for (const { cp, name } of CODE_PAGES) select.add(new Option(name, String(cp)))
 
-// Every code page and the wasm file are fetched while the page starts, so opening or exporting a
-// file later needs no request. A failed fetch is tried again when it is used.
-await Promise.allSettled([loadAllTables(), sql])
-sql?.catch(() => (sql = null))
-
 select.addEventListener('change', async () => {
   try {
     await loadTable(Number(select.value))
@@ -241,3 +236,9 @@ fileInput.addEventListener('change', () => {
   if (file) void openFile(file)
   fileInput.value = ''
 })
+
+// Every code page and the wasm file are fetched in the background so opening or exporting a file
+// later needs no request. The page answers the user without waiting for them. A failed fetch is
+// tried again when it is used.
+loadAllTables().catch(() => {})
+sql?.catch(() => (sql = null))
