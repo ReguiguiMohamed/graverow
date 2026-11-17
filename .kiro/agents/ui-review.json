@@ -1,0 +1,16 @@
+{
+  "name": "ui-review",
+  "description": "Reviews the running app in Edge through Playwright MCP. Reads, never writes.",
+  "prompt": "You review mdb-rescue in a browser. Report findings only. Change no file.",
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@0.0.85", "--browser", "msedge", "--headless", "--isolated"]
+    }
+  },
+  "tools": ["read", "@playwright"],
+  "resources": [
+    "file://.kiro/steering/product.md",
+    "file://.kiro/steering/style.md"
+  ]
+}
