@@ -22,7 +22,8 @@ When a table has deleted rows, the page shows "N of M deleted rows can be read."
 
 Access 97 and some other tools keep the data of a deleted row until the file is compacted. The Jet 4 engine cleared the deleted rows in the files we tested, so those rows are counted but hold nothing to read. The file format does not tell you which writer made the file, so a file can keep deleted rows or clear them in either format.
 
-M counts every deleted row in the table. N counts the ones the page could decode. A row the page cannot read is counted in M and skipped, never guessed.
+M counts the row slots Jet marked deleted with flags 0xC000. A file that marks a deleted row with 0x8000 alone
+is not covered, and those rows are missed. N counts the ones the page could decode. A row the page cannot read is counted in M and skipped, never guessed.
 
 ## Limits
 
