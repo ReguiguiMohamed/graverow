@@ -1,0 +1,18 @@
+{
+  "name": "jet-pages",
+  "description": "Builds ghost rows: reads deleted rows from Jet data pages.",
+  "prompt": "You work on mdb-rescue. Follow .kiro/steering and the ghost-rows spec. Touch only the files the task names.",
+  "tools": ["read", "write", "shell"],
+  "resources": [
+    "file://.kiro/steering/*.md",
+    "file://.kiro/specs/ghost-rows/*.md"
+  ],
+  "hooks": [
+    {
+      "name": "ghost-tests",
+      "trigger": "PostToolUse",
+      "matcher": "(?i)^(fs_write|fs_append|str_replace|write|replace|append)$",
+      "action": { "type": "command", "command": "npx vitest run test/ghost --passWithNoTests" }
+    }
+  ]
+}
