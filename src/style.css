@@ -69,7 +69,8 @@ button[aria-pressed='true'] {
   background: #0b57d0;
 }
 
-#grid {
+#grid,
+#ghost-grid {
   max-width: 100%;
   overflow: auto;
   background: #fff;
@@ -90,6 +91,12 @@ td {
 
 th {
   background: #eee;
+}
+
+caption {
+  padding: 0.3rem 0.5rem;
+  font-weight: 600;
+  text-align: start;
 }
 
 td img {

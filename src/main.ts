@@ -23,6 +23,8 @@ const exportButton = $<HTMLButtonElement>('export')
 const tableTitle = $('table-title')
 const limit = $('limit')
 const grid = $('grid')
+const ghostNote = $('ghost-note')
+const ghostGrid = $('ghost-grid')
 
 let db: Rescued | null = null
 let fileName = ''
@@ -84,32 +86,15 @@ function cellValue(value: unknown, type: string, table: string, column: string, 
   return String(value)
 }
 
-function showTable(name: string) {
-  if (!db) return
-  const cp = Number(select.value)
-  releaseUrls()
-  current = name
-  const info = db.tables.find((t) => t.name === name)!
-  const tableLabel = db.label(name, cp)
-  let rows: Record<string, unknown>[]
-  try {
-    rows = db.rows(name, cp)
-  } catch (e) {
-    grid.replaceChildren()
-    limit.textContent = ''
-    say(messageOf(e), true)
-    return
-  }
-  say('')
-  for (const button of tableList.querySelectorAll('button')) {
-    button.setAttribute('aria-pressed', String(button.dataset.table === name))
-  }
-  tableTitle.textContent = tableLabel
-  tableTitle.hidden = !tableLabel
-  limit.textContent =
-    rows.length > MAX_ROWS ? `Only the first ${MAX_ROWS} of ${rows.length} rows are shown.` : ''
-
+function buildGrid(
+  rows: Record<string, unknown>[],
+  info: Rescued['tables'][number],
+  cp: number,
+  tableLabel: string,
+  caption?: string,
+): HTMLTableElement {
   const table = document.createElement('table')
+  if (caption) table.createCaption().textContent = caption
   const head = table.createTHead().insertRow()
   const columns = info.columns.map((c) => ({ label: db!.label(c.name, cp), type: c.type }))
   for (const c of columns) {
@@ -127,7 +112,57 @@ function showTable(name: string) {
       td.append(cellValue(row[c.label], c.type, tableLabel, c.label, i + 1))
     }
   })
-  grid.replaceChildren(table)
+  return table
+}
+
+function clearGhosts() {
+  ghostNote.hidden = true
+  ghostNote.textContent = ''
+  ghostGrid.replaceChildren()
+}
+
+function showTable(name: string) {
+  if (!db) return
+  const cp = Number(select.value)
+  releaseUrls()
+  current = name
+  const info = db.tables.find((t) => t.name === name)!
+  const tableLabel = db.label(name, cp)
+  let rows: Record<string, unknown>[]
+  let ghosts = { deleted: 0, rows: [] as Record<string, unknown>[] }
+  try {
+    rows = db.rows(name, cp)
+  } catch (e) {
+    grid.replaceChildren()
+    clearGhosts()
+    limit.textContent = ''
+    say(messageOf(e), true)
+    return
+  }
+  try {
+    ghosts = db.ghosts(name, cp)
+  } catch {
+    // Deleted rows are a bonus. A failure here must not hide the live rows.
+  }
+  say('')
+  for (const button of tableList.querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.table === name))
+  }
+  tableTitle.textContent = tableLabel
+  tableTitle.hidden = !tableLabel
+  limit.textContent =
+    rows.length > MAX_ROWS ? `Only the first ${MAX_ROWS} of ${rows.length} rows are shown.` : ''
+
+  grid.replaceChildren(buildGrid(rows, info, cp, tableLabel))
+
+  clearGhosts()
+  if (ghosts.deleted > 0) {
+    ghostNote.textContent = `${ghosts.rows.length} of ${ghosts.deleted} deleted rows can be read.`
+    ghostNote.hidden = false
+    ghostGrid.replaceChildren(
+      buildGrid(ghosts.rows, info, cp, `${tableLabel} (deleted)`, 'Deleted rows'),
+    )
+  }
 }
 
 function showTableList() {
@@ -168,6 +203,7 @@ async function openFile(file: File) {
       ? `Code page preselected from the file header: ${CODE_PAGES.find((c) => c.cp === cp)!.name}. Change it if the text looks wrong.`
       : 'The text in this file is already Unicode.'
     grid.replaceChildren()
+    clearGhosts()
     tableTitle.textContent = ''
     tableTitle.hidden = true
     limit.textContent = ''

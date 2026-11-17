@@ -14,7 +14,7 @@
   - For the Jet 3 file: `deleted` is 100 and no row is read.
   - Requirements 1 and 2.
 
-- [ ] 3. Show them
+- [x] 3. Show them
   - Files: `src/main.ts`, `index.html`, `src/style.css`.
   - Requirement 1.
 
