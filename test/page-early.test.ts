@@ -26,11 +26,9 @@ vi.mock('../src/codepage', () => ({
 }))
 
 it('listens for clicks and drops while the preloads are still pending', async () => {
-  const loaded = import('../src/main')
-  const stuck = new Promise((r) => setTimeout(() => r('stuck'), 3000))
-  const state = await Promise.race([loaded.then(() => 'loaded'), stuck])
-  expect(state).toBe('loaded')
+  // With a top-level await on the preloads this import never settles and the test times out.
+  await import('../src/main')
   const drop = elements.get('drop')!
   for (const type of ['click', 'dragover', 'drop']) expect(drop.listeners[type]).toBeTypeOf('function')
   expect(elements.get('file')!.listeners.change).toBeTypeOf('function')
-})
+}, 20000)
