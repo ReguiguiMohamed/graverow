@@ -160,7 +160,7 @@ function showTable(name: string) {
     ghostNote.textContent = `${ghosts.rows.length} of ${ghosts.deleted} deleted rows can be read.`
     ghostNote.hidden = false
     ghostGrid.replaceChildren(
-      buildGrid(ghosts.rows, info, cp, `${tableLabel} (deleted)`, 'Deleted rows'),
+      buildGrid(ghosts.rows, info, cp, `${tableLabel} (deleted)`, `Deleted rows: ${ghosts.rows.length} recovered`),
     )
   }
 }
