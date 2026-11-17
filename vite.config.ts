@@ -3,8 +3,8 @@ import { defineConfig } from 'vitest/config'
 
 const ROWS_MODULE = fileURLToPath(new URL('./src/patch/rows.ts', import.meta.url)).replaceAll('\\', '/')
 
-// Table.js imports its own package by relative path, so it cannot be aliased. Two exact edits
-// route its row reading through src/patch/rows.ts. A miss throws so the build and tests fail.
+// Table.js imports its own package by relative path, so it cannot be aliased. Three exact edits
+// route its row reading through src/patch/rows.ts and add getGhosts for deleted rows. A miss throws so the build and tests fail.
 const EDITS: [from: string, to: string][] = [
   [
     'const recordOffsets = this.#getRecordOffsets(pageBuffer);',
@@ -13,6 +13,24 @@ const EDITS: [from: string, to: string][] = [
   [
     'const recordsOnPage = this.#getDataFromPage(pageBuffer, recordOffsetsToLoad, columns);',
     'const recordsOnPage = recordOffsetsToLoad.flatMap(([p, s, e]) => this.#getDataFromPage(p, [[s, e]], columns));',
+  ],
+  [
+    '#getDataPage(page) {',
+    `getGhosts() {
+    const columns = this.#getColumnDefinitions();
+    let deleted = 0;
+    const rows = [];
+    for (const dataPage of this.#dataPages) {
+      const page = this.#getDataPage(dataPage);
+      const g = __ghostSlots(page, this.#database.format);
+      deleted += g.deleted;
+      for (const [s, e] of g.slots) {
+        try { rows.push(...this.#getDataFromPage(page, [[s, e]], columns)); } catch {}
+      }
+    }
+    return { deleted, rows };
+  }
+  #getDataPage(page) {`,
   ],
 ]
 
@@ -26,7 +44,7 @@ const mdbRows = {
       if (out.split(from).length !== 2) throw new Error(`mdb-reader Table.js: expected one match for ${from}`)
       out = out.replace(from, () => to)
     }
-    return { code: `import { rowSlots as __rowSlots } from ${JSON.stringify(ROWS_MODULE)};\n${out}`, map: null }
+    return { code: `import { rowSlots as __rowSlots, ghostSlots as __ghostSlots } from ${JSON.stringify(ROWS_MODULE)};\n${out}`, map: null }
   },
 }
 

@@ -50,6 +50,27 @@ export function rowSlots(
   return slots
 }
 
+// A deleted slot has both bits set. Its row is readable only when it is longer than a 4 byte
+// pointer. Shorter ones are counted in `deleted` and left out of `slots`.
+export function ghostSlots(
+  page: Uint8Array,
+  format: DataPageFormat,
+): { deleted: number; slots: [number, number][] } {
+  const slots: [number, number][] = []
+  let deleted = 0
+  const countOffset = format.dataPage.record.countOffset
+  const count = readU16(page, format.dataPage.recordCountOffset)
+  for (let row = 0; row < count; row++) {
+    const flags = readU16(page, countOffset + 2 + row * 2)
+    if ((flags & (SKIP | OVERFLOW)) !== (SKIP | OVERFLOW)) continue
+    deleted++
+    const start = flags & OFFSET_MASK
+    const end = (row === 0 ? format.pageSize : readU16(page, countOffset + row * 2) & OFFSET_MASK) - 1
+    if (end - start + 1 > 4) slots.push([start, end])
+  }
+  return { deleted, slots }
+}
+
 function readU16(page: Uint8Array, at: number): number {
   return page[at] | (page[at + 1] << 8)
 }

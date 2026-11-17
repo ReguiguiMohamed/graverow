@@ -1,6 +1,6 @@
 # Tasks: ghost rows
 
-- [ ] 1. Find the deleted slots
+- [x] 1. Find the deleted slots
   - Files: `src/patch/rows.ts`, `vite.config.ts`, `test/ghost-slots.test.ts`.
   - A fast-check property builds synthetic pages from a random mix of live slots, `0xC000` slots longer than 4 bytes, `0xC000` slots of 0 and of 4 bytes, `0x8000` alone and `0x4000` pointers.
   - It asserts: the slots are exactly the `0xC000` ones longer than 4 bytes, `deleted` is the count of `0xC000` slots, every slot lies inside the page, and no slot appears in both `rowSlots` and `ghostSlots`.
