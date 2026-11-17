@@ -53,8 +53,7 @@ export function exportZip(db: Rescued, cp: number, SQL: SqlJsStatic): Uint8Array
   try {
     const tableName = nameMaker()
     const sqlTableName = uniqueSqlNames()
-    for (const table of db.tables) {
-      const label = db.label(table.name, cp)
+    const addTable = (table: Rescued['tables'][number], label: string, tableRows: Record<string, unknown>[]) => {
       const dir = tableName(label)
       const sqlTable = sqlTableName(label)
       const columnName = nameMaker()
@@ -71,7 +70,7 @@ export function exportZip(db: Rescued, cp: number, SQL: SqlJsStatic): Uint8Array
       const insert = sqlite.prepare(
         `INSERT INTO ${quote(sqlTable)} VALUES (${columns.map(() => '?').join(', ')})`,
       )
-      db.rows(table.name, cp).forEach((row, index) => {
+      tableRows.forEach((row, index) => {
         const values = columns.map((c): SqlValue => {
           const value = row[c.label]
           if (c.type === 'boolean') return value ? 1 : 0
@@ -92,6 +91,12 @@ export function exportZip(db: Rescued, cp: number, SQL: SqlJsStatic): Uint8Array
         insert.run(values)
       })
       insert.free()
+    }
+    for (const table of db.tables) {
+      const label = db.label(table.name, cp)
+      addTable(table, label, db.rows(table.name, cp))
+      const ghost = db.ghosts(table.name, cp)
+      if (ghost.rows.length) addTable(table, `${label} (deleted)`, ghost.rows)
     }
     files['database.sqlite'] = sqlite.export()
   } finally {

@@ -18,7 +18,7 @@
   - Files: `src/main.ts`, `index.html`, `src/style.css`.
   - Requirement 1.
 
-- [ ] 4. Export them
+- [x] 4. Export them
   - Files: `src/export.ts`, `test/export.test.ts`.
   - A test with the Jackcess fixture opens the zip's `database.sqlite` and finds 100 rows in `Ghosts (deleted)` and 200 in `Ghosts`.
   - Requirement 3.

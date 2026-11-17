@@ -58,12 +58,24 @@ describe('hard names export', () => {
   })
 })
 
+describe('deleted rows export', () => {
+  it('writes the deleted rows of a table to "<table> (deleted)"', () => {
+    const db = openDatabase(new Uint8Array(readFileSync(fixture('ghost-jackcess.mdb'))))
+    const sqlite = new SQL.Database(unzipSync(exportZip(db, 1252, SQL))['database.sqlite'])
+    const count = (t: string) => sqlite.exec(`SELECT COUNT(*) FROM "${t}"`)[0].values[0][0]
+    const got = [count('Ghosts (deleted)'), count('Ghosts')]
+    sqlite.close()
+    expect(got).toEqual([100, 200])
+  })
+})
+
 describe('replication ID export', () => {
   it('writes upper case GUIDs with braces', () => {
     const db = {
       tables: [{ name: 'T', rowCount: 1, columns: [{ name: 'G', type: 'repid' }] }],
       label: (name: string) => name,
       rows: () => [{ G: '8e39276a-bca8-4ac4-891e-49911d8438dd' }],
+      ghosts: () => ({ deleted: 0, rows: [] }),
     } as unknown as Parameters<typeof exportZip>[0]
     const sqlite = new SQL.Database(unzipSync(exportZip(db, 1252, SQL))['database.sqlite'])
     const got = sqlite.exec('SELECT G FROM T')[0].values[0][0]
@@ -78,6 +90,7 @@ describe('boolean export', () => {
       tables: [{ name: 'T', rowCount: 2, columns: [{ name: 'B', type: 'boolean' }] }],
       label: (name: string) => name,
       rows: () => [{ B: true }, { B: false }],
+      ghosts: () => ({ deleted: 0, rows: [] }),
     } as unknown as Parameters<typeof exportZip>[0]
     const sqlite = new SQL.Database(unzipSync(exportZip(db, 1252, SQL))['database.sqlite'])
     const got = sqlite.exec('SELECT B FROM T')[0].values.map((r) => r[0])
@@ -107,6 +120,7 @@ describe('linked OLE export', () => {
       tables: [{ name: 'T', rowCount: 1, columns: [{ name: 'O', type: 'ole' }] }],
       label: (name: string) => name,
       rows: () => [{ O: ole }],
+      ghosts: () => ({ deleted: 0, rows: [] }),
     } as unknown as Parameters<typeof exportZip>[0]
     const out = unzipSync(exportZip(db, 1252, SQL))
     const sqlite = new SQL.Database(out['database.sqlite'])
@@ -144,6 +158,7 @@ describe('damaged names', () => {
       tables: [{ name, columns: [{ name: 'ID', type: 'long' }] }],
       label: (n: string) => n,
       rows: () => [],
+      ghosts: () => ({ deleted: 0, rows: [] }),
     }) as unknown as Parameters<typeof exportZip>[0]
 
   it('reports a damaged file for a table name holding a NUL', () => {
@@ -156,6 +171,7 @@ describe('damaged names', () => {
         tables: names.map((name) => ({ name, rowCount: 1, columns: [{ name: 'ID', type: 'long' }] })),
         label: (n: string) => n,
         rows: () => [{ ID: 1 }],
+        ghosts: () => ({ deleted: 0, rows: [] }),
       }) as unknown as Parameters<typeof exportZip>[0]
     expect(() => exportZip(db(['aXb', 'aXb']), 1252, SQL)).toThrow(DAMAGED)
     expect(() => exportZip(db(['aXb', 'AXB']), 1252, SQL)).toThrow(DAMAGED)
@@ -166,6 +182,7 @@ describe('damaged names', () => {
       tables: [{ name: 'T', rowCount: 1, columns: [{ name: 'v', type: 'long' }, { name: 'V', type: 'long' }] }],
       label: (n: string) => n,
       rows: () => [{ v: 1, V: 2 }],
+      ghosts: () => ({ deleted: 0, rows: [] }),
     } as unknown as Parameters<typeof exportZip>[0]
     expect(() => exportZip(db, 1252, SQL)).toThrow(DAMAGED)
   })
@@ -179,6 +196,7 @@ describe('damaged names', () => {
       ],
       label: (n: string) => n,
       rows: () => [{ ID: 1 }],
+      ghosts: () => ({ deleted: 0, rows: [] }),
     } as unknown as Parameters<typeof exportZip>[0]
     const sqlite = new SQL.Database(unzipSync(exportZip(db, 1252, SQL))['database.sqlite'])
     const names = sqlite.exec("SELECT name FROM sqlite_master WHERE type = 'table'")[0].values.map((r) => r[0])
