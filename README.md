@@ -16,6 +16,14 @@ The export is `<original name>-rescued.zip`. It holds `database.sqlite` and an `
 
 Jet 3 files do not record their code page reliably, so the page preselects the one in the file header when it is on the list and windows-1252 otherwise. You can change it. The list is windows-1252, windows-1250, windows-1251, windows-1253, windows-1254, windows-1255, windows-1256, windows-1257, windows-1258, windows-874, shift_jis, gbk, euc-kr and big5.
 
+## Deleted rows
+
+When a table has deleted rows, the page shows "N of M deleted rows can be read." and a second grid captioned "Deleted rows" under the main grid. Deleted rows never appear among the live rows. The export adds a table named `<table> (deleted)` and puts its pictures in `images/<table> (deleted)/`.
+
+Access 97 and some other tools keep the data of a deleted row until the file is compacted. The Jet 4 engine cleared the deleted rows in the files we tested, so those rows are counted but hold nothing to read. The file format does not tell you which writer made the file, so a file can keep deleted rows or clear them in either format.
+
+M counts every deleted row in the table. N counts the ones the page could decode. A row the page cannot read is counted in M and skipped, never guessed.
+
 ## Limits
 
 The page reads files and exports them. It does not edit data or write `.mdb` files, and it has no queries, forms, reports or macros. A file with a database password is read without the password. [KNOWN_DIFFERENCES.md](KNOWN_DIFFERENCES.md) lists the cells where the page and Jackcess 4.0.8 disagree.

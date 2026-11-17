@@ -23,7 +23,7 @@
   - A test with the Jackcess fixture opens the zip's `database.sqlite` and finds 100 rows in `Ghosts (deleted)` and 200 in `Ghosts`.
   - Requirement 3.
 
-- [ ] 5. Say so
+- [x] 5. Say so
   - Files: `README.md`.
   - Add a short section "Deleted rows". It says what the page shows, that Access 97 and some tools keep a deleted row until the file is compacted, that Access 2000 and later clear it at once, and that a row the page cannot read is counted, never guessed.
   - Requirements 1 and 3.
