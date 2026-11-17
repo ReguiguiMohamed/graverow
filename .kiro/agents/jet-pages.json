@@ -11,7 +11,7 @@
     {
       "name": "ghost-tests",
       "trigger": "PostToolUse",
-      "matcher": "(?i)^(fs_write|fs_append|str_replace|write|replace|append)$",
+      "matcher": "^(fs_write|fs_append|str_replace|write|replace|append)$",
       "action": { "type": "command", "command": "npx vitest run test/ghost --passWithNoTests" }
     }
   ]
