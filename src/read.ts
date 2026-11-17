@@ -24,6 +24,7 @@ export interface Rescued {
   tables: TableInfo[]
   label(name: string, cp: number): string
   rows(table: string, cp: number): Record<string, unknown>[]
+  ghosts(table: string, cp: number): { deleted: number; rows: Record<string, unknown>[] }
 }
 
 const HEADER_KEY = Uint8Array.of(0xc7, 0xda, 0x39, 0x6b)
@@ -96,6 +97,21 @@ export function openDatabase(data: Uint8Array): Rescued {
 
   const label = (name: string, cp: number) => (jet3 ? recode(name, cp) : name)
 
+  const recodeRows = (table: string, raw: Record<string, unknown>[], cp: number) => {
+    if (!jet3) return raw
+    const isText = new Set(
+      tables.find((t) => t.name === table)?.columns.filter((c) => c.type === 'text' || c.type === 'memo').map((c) => c.name),
+    )
+    return raw.map((row) =>
+      Object.fromEntries(
+        Object.entries(row).map(([name, value]) => [
+          label(name, cp),
+          isText.has(name) && typeof value === 'string' ? recode(value, cp) : value,
+        ]),
+      ),
+    )
+  }
+
   return {
     jet3,
     hasPassword,
@@ -111,18 +127,16 @@ export function openDatabase(data: Uint8Array): Rescued {
       } catch {
         throw new Error(DAMAGED)
       }
-      if (!jet3) return raw
-      const isText = new Set(
-        tables.find((t) => t.name === table)?.columns.filter((c) => c.type === 'text' || c.type === 'memo').map((c) => c.name),
-      )
-      return raw.map((row) =>
-        Object.fromEntries(
-          Object.entries(row).map(([name, value]) => [
-            label(name, cp),
-            isText.has(name) && typeof value === 'string' ? recode(value, cp) : value,
-          ]),
-        ),
-      )
+      return recodeRows(table, raw, cp)
+    },
+    ghosts(table, cp) {
+      let found: { deleted: number; rows: Record<string, unknown>[] }
+      try {
+        found = (reader.getTable(table) as unknown as { getGhosts(): typeof found }).getGhosts()
+      } catch {
+        throw new Error(DAMAGED)
+      }
+      return { deleted: found.deleted, rows: recodeRows(table, found.rows, cp) }
     },
   }
 }

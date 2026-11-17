@@ -6,7 +6,7 @@
   - It asserts: the slots are exactly the `0xC000` ones longer than 4 bytes, `deleted` is the count of `0xC000` slots, every slot lies inside the page, and no slot appears in both `rowSlots` and `ghostSlots`.
   - Requirement 2.
 
-- [ ] 2. Read them
+- [x] 2. Read them
   - Files: `src/read.ts`, `test/ghost-rows.test.ts`, `test/fixtures/ghost-jackcess.mdb`, `test/fixtures/ghost-jackcess.json`, `test/fixtures/ghost-jet3.mdb`, `test/fixtures/NOTICE.md`.
   - Copy `C:\Users\ahmed\OpenSourceContributions\kiroween\oracle\ghost\jackcess-A.mdb`, its `.truth.json` and `jet3-A.mdb` byte for byte.
   - NOTICE.md gets one section for the Jackcess file (written with Jackcess 5.0.4, Apache 2.0, by the project's own script) and one for the Jet 3 file (written with the Microsoft Jet 4.0 OLE DB provider by the project's own script).

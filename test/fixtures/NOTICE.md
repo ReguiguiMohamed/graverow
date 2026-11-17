@@ -27,3 +27,11 @@ License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). It is not changed.
 (a 70,000 character memo of M, short test strings, numbers). It is released under the MIT license of
 this repository.
 
+
+# Notice for ghost-jackcess.mdb
+
+`ghost-jackcess.mdb` was written with Jackcess 5.0.4 (Apache License 2.0) by this project's own script. Its data is made up. `ghost-jackcess.json` lists the rows the script deleted. Both are released under the MIT license of this repository.
+
+# Notice for ghost-jet3.mdb
+
+`ghost-jet3.mdb` was written with the Microsoft Jet 4.0 OLE DB provider by this project's own script. Its data is made up. It is released under the MIT license of this repository.
