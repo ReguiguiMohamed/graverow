@@ -1,0 +1,18 @@
+{
+  "name": "odd-values",
+  "description": "Handles odd values: dates Jet cannot hold, and the export round trip.",
+  "prompt": "You work on mdb-rescue. Follow .kiro/steering and the odd-values spec. Touch only the files the task names.",
+  "tools": ["read", "write", "shell"],
+  "resources": [
+    "file://.kiro/steering/*.md",
+    "file://.kiro/specs/odd-values/*.md"
+  ],
+  "hooks": [
+    {
+      "name": "odd-values-tests",
+      "trigger": "PostToolUse",
+      "matcher": "^(fs_write|fs_append|str_replace|write|replace|append)$",
+      "action": { "type": "command", "command": "npx vitest run test/odd-values test/dates test/roundtrip --passWithNoTests" }
+    }
+  ]
+}
