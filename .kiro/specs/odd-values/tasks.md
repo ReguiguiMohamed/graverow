@@ -14,7 +14,7 @@
   - It asserts each value per type: integers and floats equal, booleans as 0 or 1, text equal, binary equal byte for byte, dates as the wall clock string, odd dates as the number or NULL.
   - Requirement 3.
 
-- [ ] 3. README line
+- [x] 3. README line
   - Files: `README.md`.
   - One sentence under Limits that says what happens to a date Jet cannot hold.
   - Requirement 4.

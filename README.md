@@ -27,7 +27,7 @@ is not covered, and those rows are missed. N counts the ones the page could deco
 
 ## Limits
 
-The page reads files and exports them. It does not edit data or write `.mdb` files, and it has no queries, forms, reports or macros. A file with a database password is read without the password. [KNOWN_DIFFERENCES.md](KNOWN_DIFFERENCES.md) lists the cells where the page and Jackcess 4.0.8 disagree.
+The page reads files and exports them. It does not edit data or write `.mdb` files, and it has no queries, forms, reports or macros. A file with a database password is read without the password. A date that Jet cannot hold (NaN, infinite or outside the range of a JavaScript date) shows as the number stored in the file, and the export holds that number or NULL when it is NaN. [KNOWN_DIFFERENCES.md](KNOWN_DIFFERENCES.md) lists the cells where the page and Jackcess 4.0.8 disagree.
 
 ## Run it locally
 
