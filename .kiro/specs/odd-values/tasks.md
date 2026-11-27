@@ -1,6 +1,6 @@
 # Tasks: odd values
 
-- [ ] 1. Bad dates
+- [x] 1. Bad dates
   - Files: `src/patch/datetime.ts`, the `src/` files that format a date cell (`src/main.ts`, `src/export.ts`), `test/dates.test.ts`, `test/odd-values.test.ts`, `test/fixtures/bad-date.mdb`, `test/fixtures/bad-date.json`, `test/fixtures/NOTICE.md`.
   - Copy `C:\Users\ahmed\OpenSourceContributions\kiroween\oracle\bad-date\bad-date.mdb` and `bad-date.json` byte for byte.
   - NOTICE.md gets one section saying the file is a copy of `ghost-jackcess.mdb` with the Moment of rows ID 1 and 2 set to NaN and 1e9 by the project's own script, released under the MIT license.

@@ -33,6 +33,8 @@ const SQL_TYPE: Record<string, string> = {
   float: 'REAL',
   double: 'REAL',
   binary: 'BLOB',
+  // Not TEXT, which would turn the number of a date Jet cannot hold into text.
+  datetime: 'NUMERIC',
 }
 
 // SQLite folds only ASCII letters when it compares names, so "É" and "é" stay distinct.

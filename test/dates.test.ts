@@ -11,7 +11,7 @@ const bytes = (d: number) => {
   new DataView(out.buffer).setFloat64(0, d, true)
   return out
 }
-const wall = (d: number) => readDateTime(bytes(d)).toISOString().slice(0, -1)
+const wall = (d: number) => (readDateTime(bytes(d)) as Date).toISOString().slice(0, -1)
 
 describe('dates', () => {
   const zone = process.env.TZ
@@ -38,7 +38,10 @@ describe('dates', () => {
   })
 
   it('does not throw on values that are not dates', () => {
-    expect(Number.isNaN(readDateTime(bytes(NaN)).getTime())).toBe(true)
-    expect(Number.isNaN(readDateTime(bytes(Infinity)).getTime())).toBe(true)
+    expect(readDateTime(bytes(NaN))).toBeNaN()
+    expect(readDateTime(bytes(Infinity))).toBe(Infinity)
+    expect(readDateTime(bytes(-Infinity))).toBe(-Infinity)
+    expect(readDateTime(bytes(1e300))).toBe(1e300)
+    expect(readDateTime(bytes(1e9))).toBe(1e9)
   })
 })

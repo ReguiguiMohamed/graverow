@@ -35,3 +35,7 @@ this repository.
 # Notice for ghost-jet3.mdb
 
 `ghost-jet3.mdb` was written with the Microsoft Jet 4.0 OLE DB provider by this project's own script. Its data is made up. It is released under the MIT license of this repository.
+
+# Notice for bad-date.mdb
+
+`bad-date.mdb` is a copy of `ghost-jackcess.mdb` with the Moment of rows ID 1 and 2 set to NaN and 1e9 by this project's own script. It is released under the MIT license of this repository.

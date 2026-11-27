@@ -4,10 +4,11 @@ const EPOCH_DAYS = 25569 // 1899-12-30 to 1970-01-01
 // Jet stores the day as the whole part and the time of day as the absolute fraction, so -1.25 is
 // 06:00 on the day before 1899-12-30. The fraction is rounded to a millisecond half up in
 // integers, on the exact value of the double. The Date holds the wall clock in its UTC fields.
-export function readDateTime(buffer: Uint8Array): Date {
+// A double that gives no valid Date is returned as the number, so one bad cell stays readable.
+export function readDateTime(buffer: Uint8Array): Date | number {
   const view = new DataView(buffer.buffer, buffer.byteOffset, 8)
   const d = view.getFloat64(0, true)
-  if (!Number.isFinite(d)) return new Date(NaN)
+  if (!Number.isFinite(d)) return d
 
   const bits = view.getBigUint64(0, true)
   const biased = Number((bits >> 52n) & 0x7ffn)
@@ -31,5 +32,6 @@ export function readDateTime(buffer: Uint8Array): Date {
     whole += 1n
     ms = 0n
   }
-  return new Date((Number(whole) - EPOCH_DAYS) * 86400000 + Number(ms))
+  const date = new Date((Number(whole) - EPOCH_DAYS) * 86400000 + Number(ms))
+  return Number.isNaN(date.getTime()) ? d : date
 }
