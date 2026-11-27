@@ -8,7 +8,7 @@
   - The only existing test that may change is "does not throw on values that are not dates" in `test/dates.test.ts`, which now expects the numbers back.
   - Requirements 1 and 2.
 
-- [ ] 2. Round trip property
+- [x] 2. Round trip property
   - Files: `test/roundtrip.test.ts`.
   - A fast-check property builds a fake db like the one in `test/export.test.ts` with one column of each type the export maps, random values, exports it and reads it back with sql.js.
   - It asserts each value per type: integers and floats equal, booleans as 0 or 1, text equal, binary equal byte for byte, dates as the wall clock string, odd dates as the number or NULL.
