@@ -39,3 +39,23 @@ this repository.
 # Notice for bad-date.mdb
 
 `bad-date.mdb` is a copy of `ghost-jackcess.mdb` with the Moment of rows ID 1 and 2 set to NaN and 1e9 by this project's own script. It is released under the MIT license of this repository.
+
+# Notice for password-jet3.mdb
+
+`password-jet3.mdb` was written with Jet OLE DB (Engine Type 4) by this project's own script. Its database password is `rescue97`. Its data is made up.
+
+# Notice for hard-names.mdb
+
+`hard-names.mdb` was written with ADOX and Jet by this project's own script, to test unusual table and column names.
+
+# Notice for ole/1.ole to ole/5.ole
+
+`ole/1.ole` to `ole/5.ole` are raw OLE Object values taken from an Access database this project made: a text Package, a JPEG Package, a linked BMP, a Paint picture and a Word document. The pictures in them are CC0.
+
+# Notice for the damaged files
+
+`damaged/12843.mdb`, `damaged/14424.mdb`, `damaged/15317.mdb` and `damaged/3157.mdb` are copies of `password-jet3.mdb` with random bytes changed.
+
+`damaged/memo-loop.mdb` is a copy of a memo test database this project made with Jet, with a few bytes changed.
+
+`damaged/overflow-loop.mdb` is a modified copy of the Jackcess test file behind `jackcess-019.mdb`, released under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). This project changed the bytes at offsets 114589 and 114590.

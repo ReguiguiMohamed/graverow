@@ -751,7 +751,7 @@ describe('long text', () => {
     const cls = (el: El) => (el as El & { className?: string }).className ?? ''
     expect(first.children.some((c) => /\bclamp\b/.test(cls(c)))).toBe(true)
     const button = first.all('button')[0]
-    expect(button.attrs['aria-label']).toBe('Full value, Notes row 1')
+    expect(button.attrs['aria-label']).toBe('Show all, Notes row 1')
     expect(second.all('button')).toHaveLength(0)
     expect(table.all('tr').flatMap((tr) => tr.all('button'))).toHaveLength(1)
 

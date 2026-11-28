@@ -234,7 +234,7 @@ function buildGrid(
         more.type = 'button'
         more.className = 'secondary more'
         more.textContent = 'Show all'
-        const name = `Full value, ${c.label} row ${i + 1}`
+        const name = `Show all, ${c.label} row ${i + 1}`
         more.setAttribute('aria-label', name)
         more.addEventListener('click', () => openFullValue(more, `${c.label}, row ${i + 1}`, value))
         td.append(clamp, more)
