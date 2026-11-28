@@ -3,18 +3,18 @@
 The data in `golpar-1998.mdb` and `demo.json` is made up demo data written for this project. It is
 released under the MIT license of this repository.
 
-The eight pictures in the Products table come from Wikimedia Commons. Each one is CC0 1.0.
+The eight pictures in the Products table come from Wikimedia Commons. Each one is CC0 1.0. The picture number is the Products row it sits on, and the Products ID is the same number.
 
 | Picture | Title | Creator | URL | License |
 | --- | --- | --- | --- | --- |
 | 1 | Simple Bread | o.tacke | https://commons.wikimedia.org/wiki/File:Simple_Bread.jpg | CC0 1.0 |
-| 2 | Bread 1 | ProjectManhattan | https://commons.wikimedia.org/wiki/File:Bread_1.jpg | CC0 1.0 |
-| 3 | Cake0 | Toshtemirova Mushtariy | https://commons.wikimedia.org/wiki/File:Cake0.jpg | CC0 1.0 |
-| 4 | ChocolateCake | Raysonho | https://commons.wikimedia.org/wiki/File:ChocolateCake.jpg | CC0 1.0 |
+| 2 | Bread, fresh from the oven | Daderot | https://commons.wikimedia.org/wiki/File:Bread,_fresh_from_the_oven_-_Massachusetts.jpg | CC0 1.0 |
+| 3 | Bread 1 | ProjectManhattan | https://commons.wikimedia.org/wiki/File:Bread_1.jpg | CC0 1.0 |
+| 4 | Mini Flourless Chocolate Cake | Andy Li | https://commons.wikimedia.org/wiki/File:Mini_Flourless_Chocolate_Cake_-_GAIL%27s_2025-01-08.jpg | CC0 1.0 |
 | 5 | A Pile of Croissants | Raysonho | https://commons.wikimedia.org/wiki/File:APileOfCroissants.jpg | CC0 1.0 |
-| 6 | Mini Flourless Chocolate Cake | Andy Li | https://commons.wikimedia.org/wiki/File:Mini_Flourless_Chocolate_Cake_-_GAIL%27s_2025-01-08.jpg | CC0 1.0 |
-| 7 | Bread, fresh from the oven | Daderot | https://commons.wikimedia.org/wiki/File:Bread,_fresh_from_the_oven_-_Massachusetts.jpg | CC0 1.0 |
-| 8 | Photograph of Bread | Loganm23 | https://commons.wikimedia.org/wiki/File:Photograph_of_Bread.jpg | CC0 1.0 |
+| 6 | Photograph of Bread | Loganm23 | https://commons.wikimedia.org/wiki/File:Photograph_of_Bread.jpg | CC0 1.0 |
+| 7 | ChocolateCake | Raysonho | https://commons.wikimedia.org/wiki/File:ChocolateCake.jpg | CC0 1.0 |
+| 8 | Cake0 | Toshtemirova Mushtariy | https://commons.wikimedia.org/wiki/File:Cake0.jpg | CC0 1.0 |
 
 # Notice for jackcess-019.mdb
 
