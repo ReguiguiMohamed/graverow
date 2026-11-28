@@ -34,7 +34,8 @@ describe('built page', () => {
     expect(assets.some((f) => /^sql-wasm.*\.wasm$/.test(f))).toBe(true)
   })
 
-  it('emits the sample file as a local asset', () => {
+  it('emits both sample files as local assets', () => {
+    expect(assets.some((f) => /^golpar-1998.*\.mdb$/.test(f))).toBe(true)
     expect(assets.some((f) => /^ghost-jackcess.*\.mdb$/.test(f))).toBe(true)
   })
 

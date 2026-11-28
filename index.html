@@ -28,6 +28,7 @@
       <div id="drop" class="primary" role="button" tabindex="0">Drop a .mdb file here, or choose one.</div>
       <div id="actions" class="actions">
         <button id="sample" class="secondary quiet" type="button">Try a sample file</button>
+        <button id="sample-deleted" class="secondary quiet" type="button">Try deleted rows</button>
         <p class="picker">
           <label for="file">Access file</label>
           <input id="file" type="file" accept=".mdb" />
@@ -41,6 +42,9 @@
           <p class="file-row file-head">
             <strong id="file-name"></strong>
             <button id="open-another" class="secondary quiet" type="button">Open another file</button>
+          </p>
+          <p class="file-row">
+            <button id="next-deleted" class="secondary quiet" type="button" hidden>Try deleted rows</button>
           </p>
           <h2 id="tables-title" class="visually-hidden">Tables</h2>
           <ul id="tables" aria-labelledby="tables-title"></ul>

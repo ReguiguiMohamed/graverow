@@ -9,9 +9,14 @@ Jet 4 `.mdb` files (Access 2000 to 2003) open too.
 ## Try it
 
 1. Open https://reguiguimohamed.github.io/mdb-rescue/.
-2. Press "Try a sample file". The page opens [ghost-jackcess.mdb](test/fixtures/ghost-jackcess.mdb) and shows the table Ghosts with the note "100 of 100 deleted rows can be read."
-3. Press "Go to deleted rows" to move to the "Deleted rows" grid.
-4. Press "Export as zip".
+2. Press "Try a sample file". The page opens [golpar-1998.mdb](test/fixtures/golpar-1998.mdb), a made-up demo file from an imaginary bakery. It shows Persian text, the product pictures and two tables.
+3. Press "Try deleted rows" in the file bar. The page opens [ghost-jackcess.mdb](test/fixtures/ghost-jackcess.mdb), a test file made for this project, and shows the table Ghosts with the note "100 of 100 deleted rows can be read."
+4. Press "Go to deleted rows" to move to the "Deleted rows" grid.
+5. Press "Export as zip".
+
+"Open another file" in the file bar is for your own files.
+
+Whether you get deleted rows back depends on the file. The test file keeps them. Some files do not.
 
 ## Use it
 
@@ -30,7 +35,7 @@ Jet 3 files do not record their code page reliably, so the page preselects the o
 
 ## Deleted rows
 
-![The Deleted rows grid for the Ghosts table of the sample file, under the note "100 of 100 deleted rows can be read." Its caption reads "Deleted rows: 100 recovered" and each row starts with a section mark and its number.](docs/ghost-grid.png)
+![The Deleted rows grid for the Ghosts table of the test file, under the note "100 of 100 deleted rows can be read." Its caption reads "Deleted rows: 100 recovered" and each row starts with a section mark and its number.](docs/ghost-grid.png)
 
 When a table has deleted rows, the page shows "N of M deleted rows can be read." under the table name, with a "Go to deleted rows" button. Under the main grid it shows the note again and a second grid captioned "Deleted rows: N recovered". Each row of that grid starts with a section mark and its number. Deleted rows never appear among the live rows. The export adds a table named `<table> (deleted)` and puts its pictures in `images/<table> (deleted)/`.
 

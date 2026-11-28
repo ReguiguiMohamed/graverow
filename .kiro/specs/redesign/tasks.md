@@ -27,20 +27,20 @@ Limits that hold for every task: no new entry in `dependencies` or `devDependenc
 
 - [x] 2. Layout shell and first screen
   - Files: `index.html`, `src/style.css`, `test/redesign.test.ts`.
-  - Order the First_Screen as: `h1`, the one intro sentence (what the Page does and that the file stays on the device, short, no dash), the `#drop` area, the `#sample` button `Try a sample file`, the `#progress` sign (hidden), the `#status` line. Add the `#file-bar` container with `#file-name` and `#open-another` inside `#work`, and move `#tables`, `#codepage`, `#codepage-note`, `#linked` and `#export` into it with their ids unchanged.
-  - Draw `#drop` as the one primary action (accent dashed border, large target) and `#sample` as a secondary outline button. Headings use `var(--font-serif)`.
+  - Order the First_Screen as: `h1`, the one intro sentence (what the Page does and that the file stays on the device, short, no dash), the `#drop` area, the `#sample` button `Try a sample file` and the `#sample-deleted` button `Try deleted rows` side by side, the `#progress` sign (hidden), the `#status` line. Add the `#file-bar` container with `#file-name` and `#open-another` inside `#work`, and move `#tables`, `#codepage`, `#codepage-note`, `#linked` and `#export` into it with their ids unchanged.
+  - Draw `#drop` as the one primary action (accent dashed border, large target) and `#sample` and `#sample-deleted` as secondary outline buttons. Headings use `var(--font-serif)`.
   - Drag over: the existing `over` class changes the border from dashed to solid and thickens it, as well as the `--accent-soft` fill.
   - Test that fails today: the CSP meta tag equals a string constant copied character for character from the current `index.html`; `#drop` is the first element after `h1` and the intro sentence; `#sample`, `#file-bar`, `#file-name`, `#open-another`, `#progress` exist; every kept id of the design is still present; `#sample` has the secondary class and `#drop` the primary one; the `over` rule changes `border-style` or `border-width`, not only a color.
-  - Browser: at 375x667 and 1280x800, light and dark, the title, sentence, drop area and sample button fit with no scroll; the sentence is one line at 1280px; drag a file over the drop area and see the border change.
-  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.9, 10.3, 10.10_
+  - Browser: at 375x667 and 1280x800, light and dark, the title, sentence, drop area and both sample buttons fit with no scroll; the sentence is one line at 1280px; drag a file over the drop area and see the border change.
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.10, 10.3, 10.10_
 
-- [x] 3. Sample file
+- [x] 3. Sample files
   - Files: `src/main.ts`, `test/redesign.test.ts`.
-  - At the top level of `main.ts`, start `samplePromise` from `../test/fixtures/ghost-jackcess.mdb?url` next to `loadAllTables()` and the wasm fetch, without awaiting it; a failure sets it to `null`.
-  - Add `trySample()` on `#sample`: fetch again when `samplePromise` is `null`, then pass the bytes to `openFile` as a file named `ghost-jackcess.mdb`. On a second failure call `say('The sample file could not be loaded.', true)` and leave the First_Screen as it is.
-  - Test that fails today, on a copy of the fake DOM in `redesign.test.ts` with a stubbed `fetch` that serves the fixture bytes: the sample URL is fetched before any event; a click on `#sample` shows `Ghosts` with the Ghost_Note `100 of 100 deleted rows can be read.` and a `#ghost-grid` caption `Deleted rows: 100 recovered`; when the start fetch rejects, the click fetches again; when that fetch also rejects, `#status` reads `The sample file could not be loaded.` and `#drop` is still shown.
+  - At the top level of `main.ts`, start one fetch per sample, from `../test/fixtures/golpar-1998.mdb?url` and `../test/fixtures/ghost-jackcess.mdb?url`, next to `loadAllTables()` and the wasm fetch, without awaiting them; a failure sets that sample's promise to `null`.
+  - Add one `trySample(sample)` for `#sample` (`golpar-1998.mdb`) and `#sample-deleted` (`ghost-jackcess.mdb`): fetch again when the sample's promise is `null`, then pass the bytes to `openFile` as a file with the sample's name. On a second failure call `say('The sample file could not be loaded.', true)` and leave the First_Screen as it is.
+  - Test that fails today, on a copy of the fake DOM in `redesign.test.ts` with a stubbed `fetch` that serves the fixture bytes: both sample URLs are fetched before any event; a click on `#sample` shows `Products` and `Orders` with eight pictures; a click on `#sample-deleted` shows `Ghosts` with the Ghost_Note `100 of 100 deleted rows can be read.` and a `#ghost-grid` caption `Deleted rows: 100 recovered`; when the start fetch of a sample rejects, its click fetches again; when that fetch also rejects, `#status` reads `The sample file could not be loaded.`, `#drop` is still shown and the other button still works.
   - Keep `test/page-early.test.ts` and `test/preload.test.ts` green unchanged.
-  - _Requirements: 1.5, 1.6, 1.7, 1.8, 10.4_
+  - _Requirements: 1.5, 1.6, 1.7, 1.8, 1.9, 10.4_
 
 - [x] 4. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
@@ -48,7 +48,7 @@ Limits that hold for every task: no new entry in `dependencies` or `devDependenc
 - [x] 5. Open file bar
   - [x] 5.1 Fill and pin the File_Bar
     - Files: `src/main.ts`, `src/style.css`, `test/redesign.test.ts`.
-    - On open, set `#file-name` to the file name. Make `#file-bar` `position: sticky; top: 0` with the `--s-2` fill. Give `#tables` `overflow-x: auto` inside its own box so the page gets no sideways scroll. Draw `#export` as the one primary button and every other button (table buttons, `#open-another`, `#sample`) as secondary. `#open-another` (`Open another file`) opens the file picker.
+    - On open, set `#file-name` to the file name. Make `#file-bar` `position: sticky; top: 0` with the `--s-2` fill. Give `#tables` `overflow-x: auto` inside its own box so the page gets no sideways scroll. Draw `#export` as the one primary button and every other button (table buttons, `#open-another`, `#sample`, `#sample-deleted`) as secondary. `#open-another` (`Open another file`) opens the file picker.
     - Test that fails today: after opening the Jackcess fixture on the fake DOM, `#file-name` holds `ghost-jackcess.mdb`, `#tables` lists every user table with its row count, and a click on `#open-another` clicks `#file`; the CSS has the sticky `#file-bar` rule, `overflow-x: auto` on `#tables`, and only `#export` uses the primary button class in the Work_Area.
     - Browser: at 375px and 1280px, scroll the page and a grid; the file name, the selected table, the code page picker and the export button stay on screen.
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.7_
@@ -94,7 +94,7 @@ Limits that hold for every task: no new entry in `dependencies` or `devDependenc
     - Add `#ghost-jump` (`Go to deleted rows`) next to `#ghost-note`, under `#table-title`, so both sit in the first screenful. Its click calls `scrollIntoView` and `focus()` on the `#ghost-grid` box. Give `#grid` and `#ghost-grid` `tabindex="0"` and an accessible name. `clearGhosts()` also hides `#ghost-jump`. The Ghost_Note stays directly above the Deleted_Grid.
     - Extend the fake DOM in `redesign.test.ts` only with no-op `scrollIntoView` and a `focus` that records the element.
     - Test that fails today: with the Jackcess fixture, `#ghost-jump` is shown and its click focuses `#ghost-grid`; with `hard-names.mdb` (M is 0), `#ghost-note`, `#ghost-jump` and `#ghost-grid` are hidden.
-    - Browser: at 375x667 and 1280x800 open the sample; the Ghost_Note and the jump control are visible without scroll; keyboard only, the jump moves focus to the Deleted_Grid.
+    - Browser: at 375x667 and 1280x800 open the Deleted_Sample; the Ghost_Note and the jump control are visible without scroll; keyboard only, the jump moves focus to the Deleted_Grid.
     - _Requirements: 4.1, 4.2, 4.3, 4.7, 9.4_
 
   - [x] 7.2 Mark the Deleted_Grid
@@ -132,7 +132,7 @@ Limits that hold for every task: no new entry in `dependencies` or `devDependenc
   - [x] 9.3 Write property test for fixed messages
     - **Property 3: Every Fixed_Message appears unchanged**
     - Files: `test/redesign.test.ts`.
-    - With fast-check (>= 100 runs) pick a Fixed_Message from the list of requirement 10.6 (with the template parts such as `N`, `<path>` and `<reason>` as they are written in the source) and assert it is present character for character in `src/main.ts` or `index.html`. In the same file, assert the new strings (`Try a sample file`, `Open another file`, `Go to deleted rows`, `This database has no tables.`, `The sample file could not be loaded.`, the opened announcement and the intro sentence) contain no em dash or en dash.
+    - With fast-check (>= 100 runs) pick a Fixed_Message from the list of requirement 10.6 (with the template parts such as `N`, `<path>` and `<reason>` as they are written in the source) and assert it is present character for character in `src/main.ts` or `index.html`. In the same file, assert the new strings (`Try a sample file`, `Try deleted rows`, `Open another file`, `Go to deleted rows`, `This database has no tables.`, `The sample file could not be loaded.`, the opened announcement and the intro sentence) contain no em dash or en dash.
     - Tag: `Feature: redesign, Property 3: Every Fixed_Message appears unchanged`.
     - **Validates: Requirements 10.6, 10.10, 5.4, 5.6, 5.7, 5.9, 5.10, 5.11**
 
@@ -140,14 +140,14 @@ Limits that hold for every task: no new entry in `dependencies` or `devDependenc
   - Files: `src/style.css`, `src/main.ts`, `test/redesign.test.ts`.
   - Add one-shot transitions or animations of `var(--motion)` with `var(--ease)` for the drag over, the file opening, the export running, a table shown and the Deleted_Grid appearing. The `#progress` spin is the only `infinite` animation. Add the `@media (prefers-reduced-motion: reduce)` block of the design that turns off every transition and animation and shows `#progress` still.
   - Test that fails today: every `transition` and `animation` outside `:root` uses a motion token whose value is 150 to 250 ms; only the `#progress` rule has `infinite`; the reduced motion block sets `transition: none` and `animation: none` for `*, *::before, *::after`.
-  - Browser: with reduced motion on, open the sample and export; nothing moves and the progress sign is still.
+  - Browser: with reduced motion on, open each sample and export; nothing moves and the progress sign is still.
   - _Requirements: 7.1, 7.2, 7.3_
 
 - [x] 11. Small and wide screens
   - Files: `src/style.css`, `test/redesign.test.ts`.
   - Let the File_Bar wrap at small widths, give flex and grid children `min-width: 0`, keep the grid boxes `overflow: auto` with full width at 1280px, and keep every control and text in full at 320px and 375px.
   - Test that fails today: no rule outside the grid `table` sets a fixed `width` or `min-width` above 320px; `#grid` and `#ghost-grid` have `overflow: auto`; `#file-bar` has `flex-wrap: wrap`.
-  - Browser: at 320px and 375px, in every state of requirement 5, with the sample and with `test/fixtures/hard-names.mdb` open, the document is no wider than the window and every control and text shows in full; at 1280px the grids use the full width.
+  - Browser: at 320px and 375px, in every state of requirement 5, with each sample and with `test/fixtures/hard-names.mdb` open, the document is no wider than the window and every control and text shows in full; at 1280px the grids use the full width.
   - _Requirements: 2.4, 8.1, 8.2, 8.3, 8.4, 9.11_
 
 - [x] 12. Accessibility pass
@@ -155,7 +155,7 @@ Limits that hold for every task: no new entry in `dependencies` or `devDependenc
     - Files: `index.html`, `src/style.css`, `src/main.ts`, `test/a11y.test.ts`.
     - Fix what the checks find: an accessible name on `#tables`, `#file-bar`, `#grid`, `#ghost-grid` and every control; a visible label on every control; `aria-hidden="true"` on empty decorative elements (for example `#progress` while still and the `§` glyph, not the row number); `min-height` and `min-width` of 24px on every control; `scroll-padding-top` on `html` equal to the File_Bar height so a focused control stays visible beside it; the `:focus-visible` outline of the design.
     - Test that fails today, `a11y.test.ts`: `lang="en"`; `#status` has `role="status"`; every `button`, `select` and `input` has a label or an accessible name; `tabindex="0"` on `#drop`, `#grid` and `#ghost-grid`; `:focus-visible` uses `3px solid var(--accent)`; a 24px minimum target rule covers `button, select, input`; `font-variant-numeric: tabular-nums` on counts, the caption count and `.num`; `scroll-padding-top` is set; `main.ts` still writes `scope="col"`, `dir="auto"` and the alt text `Picture in table <table>, row <row>, column <column>`; `#drop` opens the picker on Enter and Space.
-    - Browser, keyboard only, light and dark: open a file, try the sample, pick a table, pick a code page, scroll each grid, open and close a full value, jump to the deleted rows and export, with a visible focus ring each time.
+    - Browser, keyboard only, light and dark: open a file, try each sample, pick a table, pick a code page, scroll each grid, open and close a full value, jump to the deleted rows and export, with a visible focus ring each time.
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.10, 9.12, 9.13_
 
   - [x] 12.2 Write property test for accessible names
@@ -168,12 +168,12 @@ Limits that hold for every task: no new entry in `dependencies` or `devDependenc
 - [x] 13. Guard the limits
   - Files: `test/redesign.test.ts`.
   - Test: `package.json` `dependencies` and `devDependencies` equal the current lists; `src/read.ts` and `src/export.ts` match SHA-256 hashes recorded from the files as they are when this task starts (the redesign never edits them); `index.html` and `src/style.css` reference no `http:` or `https:` address and no font file.
-  - Test on the fake DOM with a counting `fetch`: after the start fetches settle, trying the sample, opening a file, picking a table, picking a code page and exporting make no further `fetch` call. Keep `test/export.test.ts` green for the zip name `<original name>-rescued.zip` and its layout.
+  - Test on the fake DOM with a counting `fetch`: after the start fetches settle, trying each sample, opening a file, picking a table, picking a code page and exporting make no further `fetch` call. Keep `test/export.test.ts` green for the zip name `<original name>-rescued.zip` and its layout.
   - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.7, 10.9_
 
 - [x] 14. Final checkpoint - Browser review
   - Ensure all tests pass, ask the user if questions arise.
-  - Run `npm run check`, then review the built page in the browser: 375x667 and 1280x800, light and dark, reduced motion, keyboard only. Check the First_Screen fits with no scroll, the sample opens `Ghosts` with the Ghost_Note and the Deleted_Grid, the File_Bar stays on screen, the full value dialog opens and closes on Escape with focus returned, no sideways scroll at 320px and 375px, and no network request after load while trying the sample, opening, picking a table or code page, or exporting.
+  - Run `npm run check`, then review the built page in the browser: 375x667 and 1280x800, light and dark, reduced motion, keyboard only. Check the First_Screen fits with no scroll, the bakery sample opens `Products` with its pictures, the deleted rows sample opens `Ghosts` with the Ghost_Note and the Deleted_Grid, the File_Bar stays on screen, the full value dialog opens and closes on Escape with focus returned, no sideways scroll at 320px and 375px, and no network request after load while trying a sample, opening, picking a table or code page, or exporting.
   - _Requirements: 1.1, 2.3, 3.4, 4.1, 7.3, 8.1, 9.3, 10.4, 10.11_
 
 ## Notes

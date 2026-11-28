@@ -17,7 +17,9 @@ The page today is a plain form. This change reworks its look and flow so a first
 - **Ghost_Note**: the line "N of M deleted rows can be read." in `#ghost-note`, directly above the Deleted_Grid (ghost-rows 1.1).
 - **Ghost_Summary**: the line under the table title in `#ghost-summary`. It repeats the text of the Ghost_Note and holds the control of 4.2.
 - **Status_Region**: the element with `role="status"` (`#status`).
-- **Sample_File**: `test/fixtures/ghost-jackcess.mdb`, bundled as a local asset of the built Page. Its table `Ghosts` has 200 live rows and 100 deleted rows that can be read.
+- **Bakery_Sample**: `test/fixtures/golpar-1998.mdb`, the made-up Access 97 bakery database, bundled as a local asset of the built Page. It has the tables `Products` (12 rows, Persian text, pictures on rows 1 to 8) and `Orders` (20 rows).
+- **Deleted_Sample**: `test/fixtures/ghost-jackcess.mdb`, bundled as a local asset of the built Page. Its table `Ghosts` has 200 live rows and 100 deleted rows that can be read.
+- **Sample_File**: the Bakery_Sample or the Deleted_Sample.
 - **Phone_Viewport**: a window 375 by 667 CSS pixels.
 - **Desktop_Viewport**: a window 1280 by 800 CSS pixels.
 - **Token**: a CSS custom property declared on `:root`.
@@ -32,13 +34,14 @@ As a first-time visitor, I want to see what the page does and try it at once, so
 
 1. WHILE no file is open THE Page SHALL show the drop area as the first element after the page title, fully inside the Phone_Viewport and the Desktop_Viewport without scrolling.
 2. WHILE no file is open THE Page SHALL show one sentence that says what the Page does and that the file stays on the device, on one line in the Desktop_Viewport.
-3. WHILE no file is open THE Page SHALL show a button named "Try a sample file" inside the Phone_Viewport and the Desktop_Viewport without scrolling.
-4. THE Page SHALL draw the drop area as the one primary action of the First_Screen and the "Try a sample file" button as a secondary action.
-5. WHEN the Page starts THE Page SHALL fetch the Sample_File together with the wasm file and the code page tables, before any user action.
-6. WHEN the user activates "Try a sample file" THE Page SHALL open the Sample_File under the name `ghost-jackcess.mdb` and show the table `Ghosts` with its Ghost_Note and Deleted_Grid, with no further action.
-7. IF the Sample_File fetch at start failed THEN THE Page SHALL fetch the Sample_File again when the user activates "Try a sample file".
-8. IF the second fetch of the Sample_File fails THEN THE Page SHALL show a short message in the Status_Region and keep the First_Screen usable.
-9. WHEN a file is dragged over the drop area THE Page SHALL show a visible change of the drop area that does not rely on color alone.
+3. WHILE no file is open THE Page SHALL show a button named "Try a sample file" for the Bakery_Sample and a button named "Try deleted rows" for the Deleted_Sample, side by side when the width allows, inside the Phone_Viewport and the Desktop_Viewport without scrolling.
+4. THE Page SHALL draw the drop area as the one primary action of the First_Screen and both sample buttons as secondary actions.
+5. WHEN the Page starts THE Page SHALL fetch both Sample_Files together with the wasm file and the code page tables, before any user action.
+6. WHEN the user activates "Try a sample file" THE Page SHALL open the Bakery_Sample under the name `golpar-1998.mdb` and show its table `Products` with the pictures, with no further action.
+7. WHEN the user activates "Try deleted rows" THE Page SHALL open the Deleted_Sample under the name `ghost-jackcess.mdb` and show the table `Ghosts` with its Ghost_Note and Deleted_Grid, with no further action.
+8. IF the fetch of a Sample_File at start failed THEN THE Page SHALL fetch that Sample_File again when the user activates its button.
+9. IF the second fetch of a Sample_File fails THEN THE Page SHALL show a short message in the Status_Region and keep the First_Screen and the other sample button usable.
+10. WHEN a file is dragged over the drop area THE Page SHALL show a visible change of the drop area that does not rely on color alone.
 
 ### 2. Open file
 
@@ -52,9 +55,12 @@ As a user with a file open, I want the file name, the tables, the code page and 
 6. WHEN a file opens with at least one table THE Page SHALL show the first table that has deleted rows, or the first table when none has deleted rows.
 7. WHILE a file is open THE Page SHALL keep a named control in the File_Bar that opens another file.
 8. WHILE a file is open THE Page SHALL open a `.mdb` file dropped anywhere on the Page.
-9. WHILE a file is open THE Page SHALL hide the intro sentence, the drop area, the "Try a sample file" button and the file picker, and SHALL keep the control of 2.7, the drop of 2.8, the progress sign and the Status_Region.
-10. WHEN a file opens and the focus was on a control that 2.9 hides THE Page SHALL move the focus to the selected table tab, or to the control of 2.7 when the file has no user table.
+9. WHILE a file is open THE Page SHALL hide the intro sentence, the drop area, both sample buttons and the file picker, and SHALL keep the control of 2.7 (and the control of 2.12 when it applies), the drop of 2.8, the progress sign and the Status_Region.
+10. WHEN a file opens and the focus was on a control that 2.9 or 2.12 hides THE Page SHALL move the focus to the selected table tab, or to the control of 2.7 when the file has no user table.
 11. IF a file fails to open while another file is open THEN THE Page SHALL keep the open file in the Work_Area and keep the control of 2.7 and the drop of 2.8 usable.
+12. WHILE the Bakery_Sample is open THE File_Bar SHALL show a secondary button named "Try deleted rows" (#next-deleted) next to the control of 2.7, with the same height and style as that control. THE Page SHALL hide it for every other file, including a file the user chose that has the same name as the Bakery_Sample, and after a failed open of another file it SHALL match the file that is still shown.
+13. WHEN the user activates "Try deleted rows" in the File_Bar THE Page SHALL open the Deleted_Sample through the same function as the button of 1.7, and SHALL apply 2.10 to the focus.
+14. WHILE the Bakery_Sample or the Deleted_Sample is open THE Page SHALL show no sideways scroll in the Phone_Viewport and the Desktop_Viewport, and with the Deleted_Sample open the Ghost_Summary and its control of 4.2 SHALL be inside the first screenful without scrolling.
 
 ### 3. Grid
 
@@ -125,7 +131,7 @@ As a user, I want motion that tells me what changed, and none when I ask for non
 
 As a user on a phone, I want to see everything without sideways scrolling.
 
-1. WHILE the window is 375 CSS pixels wide THE Page SHALL keep the document width at 375 CSS pixels in every state of requirement 5, with the Sample_File and with `test/fixtures/hard-names.mdb` open.
+1. WHILE the window is 375 CSS pixels wide THE Page SHALL keep the document width at 375 CSS pixels in every state of requirement 5, with each Sample_File and with `test/fixtures/hard-names.mdb` open.
 2. WHILE the window is 375 CSS pixels wide THE Page SHALL show every control and every text in full.
 3. IF a grid is wider than its box THEN THE Page SHALL scroll that grid inside its own box (mdb-rescue 7.6).
 4. WHILE the window is 1280 CSS pixels wide THE Page SHALL use the extra width for the grids.
@@ -136,7 +142,7 @@ As a user who relies on a keyboard or a screen reader, I want the whole page to 
 
 1. THE Page SHALL give every control, the table list, the File_Bar, the Live_Grid box and the Deleted_Grid box an accessible name.
 2. THE Page SHALL hide every element that holds no text and no child from the accessibility tree, except the Status_Region.
-3. THE Page SHALL let the user open a file, try the Sample_File, pick a table, pick a code page, scroll each grid, open and close a full value, jump to the Deleted_Grid and export, with the keyboard alone.
+3. THE Page SHALL let the user open a file, try each Sample_File, pick a table, pick a code page, scroll each grid, open and close a full value, jump to the Deleted_Grid and export, with the keyboard alone.
 4. THE Page SHALL make each grid box that scrolls reachable with Tab.
 5. THE Page SHALL show a focus outline at least 2 CSS pixels thick with a contrast of at least 3 to 1 on every focused control, in both themes.
 6. WHEN a control gets focus THE Page SHALL keep that control at least partly visible beside the File_Bar.
@@ -155,7 +161,7 @@ As the maintainer, I want the redesign to leave the data path and the privacy pr
 1. THE Page SHALL add no entry to `dependencies` or `devDependencies` in `package.json`.
 2. THE Page SHALL load no web font, no outside address and no image other than local files, CSS and inline SVG.
 3. THE `index.html` file SHALL keep the Content-Security-Policy meta tag of mdb-rescue 6.3, character for character.
-4. WHEN the Page has loaded and its start fetches have ended THE Page SHALL make no network request while the user tries the Sample_File, opens a file, picks a table, picks a code page or exports.
+4. WHEN the Page has loaded and its start fetches have ended THE Page SHALL make no network request while the user tries a Sample_File, opens a file, picks a table, picks a code page or exports.
 5. THE redesign SHALL leave `src/read.ts` and `src/export.ts` byte for byte as they are.
 6. THE Page SHALL show each Fixed_Message with the exact text it has today: `This file is not an Access database.`, `This Access database is damaged and cannot be read.`, `This database has a password. It was read without it.` (mdb-rescue 1.2, 1.3, 1.6), `Only the first 200 of N rows are shown.` (mdb-rescue 2.5), `N linked tables were left out.` and `1 linked table was left out.` (mdb-rescue 2.3), the code page notes of mdb-rescue 3.4 and 3.6, `Linked file: <path>` and `OLE object (N bytes)` (mdb-rescue 4.3, 4.6), `N of M deleted rows can be read.` and the caption `Deleted rows: N recovered` (ghost-rows 1.1, `test/ghost-caption.test.ts`), `Opening the file.`, `Building the zip.`, `Export finished.` and `The export failed. <reason>`.
 7. THE export SHALL keep the zip name `<original name>-rescued.zip` and the layout of mdb-rescue 5.1, 5.2 and ghost-rows 3.1, 3.2.

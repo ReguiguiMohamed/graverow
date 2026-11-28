@@ -70,8 +70,8 @@ Shape and motion:
 - Keep the Content-Security-Policy meta tag in `index.html` character for character. Load no web
   font, no outside address, no image other than local files, CSS and inline SVG.
 - Keep every id tests rely on: `app, drop, file, status, work, codepage, codepage-note, tables,
-  linked, export, table-title, limit, grid, ghost-note, ghost-grid`. Added ids: `sample,
-  file-bar, file-name, open-another, ghost-jump, progress, full-value`.
+  linked, export, table-title, limit, grid, ghost-note, ghost-grid`. Added ids: `sample, sample-deleted,
+  file-bar, file-name, open-another, next-deleted, ghost-jump, progress, full-value`.
 
 ## Do / don't
 

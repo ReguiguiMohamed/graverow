@@ -231,10 +231,11 @@ describe('layout shell and first screen', () => {
   })
 
   it('adds the new elements and keeps every existing id', () => {
-    for (const id of ['sample', 'file-bar', 'file-name', 'open-another', 'progress', ...KEPT]) {
+    for (const id of ['sample', 'sample-deleted', 'file-bar', 'file-name', 'open-another', 'progress', ...KEPT]) {
       expect(tagOf(id), id).not.toBe('')
     }
     expect(html).toMatch(/<button id="sample"[^>]*>Try a sample file<\/button>/)
+    expect(html).toMatch(/<button id="sample-deleted"[^>]*>Try deleted rows<\/button>/)
     expect(tagOf('progress')).toMatch(/\bhidden\b/)
   })
 
@@ -248,9 +249,10 @@ describe('layout shell and first screen', () => {
     expect(work).toMatch(/<div id="file-bar"[^>]*>[\s\S]*?\n {8}<\/div>\s*<p id="codepage-note">/)
   })
 
-  it('marks #drop primary and #sample secondary', () => {
+  it('marks #drop primary and both sample buttons secondary', () => {
     expect(tagOf('drop')).toMatch(/class="[^"]*\bprimary\b/)
     expect(tagOf('sample')).toMatch(/class="[^"]*\bsecondary\b/)
+    expect(tagOf('sample-deleted')).toMatch(/class="[^"]*\bsecondary\b/)
   })
 
   it('changes the border style or width on drag over', () => {
@@ -291,7 +293,15 @@ class El {
   attrs: Record<string, string> = {}
   children: El[] = []
   text = ''
-  hidden = false
+  // A browser drops the focus from a control the moment it is hidden.
+  private isHidden = false
+  get hidden() {
+    return this.isHidden
+  }
+  set hidden(v: boolean) {
+    this.isHidden = v
+    if (v && focusedEl === this) focusedEl = null
+  }
   disabled = false
   value = ''
   type = ''
@@ -374,6 +384,7 @@ class El {
 }
 
 const sampleBytes = readFileSync('test/fixtures/ghost-jackcess.mdb')
+const bakeryBytes = readFileSync('test/fixtures/golpar-1998.mdb')
 let elements: Map<string, El>
 let docListeners: Record<string, (e?: unknown) => unknown>
 let fetched: string[]
@@ -382,13 +393,13 @@ let focusedEl: El | null = null
 let docRoot: El
 
 vi.mock('sql.js', () => ({ default: () => new Promise(() => {}) }))
-vi.mock('../src/codepage', () => ({
-  CODE_PAGES: [],
+vi.mock('../src/codepage', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/codepage')>()),
   loadAllTables: () => Promise.resolve(),
-  loadTable: () => Promise.resolve(),
 }))
 
-async function loadPage(fail: number) {
+// The first `fail` fetches of a URL that matches `failOn` throw. Other fetches succeed.
+async function loadPage(fail: number, failOn = /ghost-jackcess/) {
   vi.resetModules()
   elements = new Map()
   docListeners = {}
@@ -407,7 +418,7 @@ async function loadPage(fail: number) {
     getElementById: (id: string) => {
       if (!elements.has(id)) {
         const el = new El()
-        if (id === 'work') el.hidden = true
+        if (id === 'work' || id === 'next-deleted') el.hidden = true
         elements.set(id, el)
       }
       return elements.get(id)
@@ -417,8 +428,8 @@ async function loadPage(fail: number) {
   vi.stubGlobal('Option', class {})
   vi.stubGlobal('fetch', async (url: string) => {
     fetched.push(String(url))
-    if (failures-- > 0) throw new TypeError('network down')
-    return new Response(sampleBytes)
+    if (failOn.test(String(url)) && failures-- > 0) throw new TypeError('network down')
+    return new Response(/golpar-1998/.test(String(url)) ? bakeryBytes : sampleBytes)
   })
   await import('../src/main')
 }
@@ -429,14 +440,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('sample file', () => {
-  it('fetches the sample before any event and opens it on #sample click', async () => {
+describe('sample files', () => {
+  it('fetches both samples before any event and opens the deleted rows file on #sample-deleted click', async () => {
     await loadPage(0)
-    expect(fetched).toHaveLength(1)
-    expect(fetched[0]).toMatch(/ghost-jackcess\.mdb/)
-    elements.get('sample')!.click()
+    expect(fetched).toHaveLength(2)
+    expect(fetched.some((u) => /golpar-1998.*\.mdb/.test(u))).toBe(true)
+    expect(fetched.some((u) => /ghost-jackcess.*\.mdb/.test(u))).toBe(true)
+    elements.get('sample-deleted')!.click()
     await vi.waitFor(() => expect(elements.get('work')!.hidden).toBe(false))
-    expect(fetched).toHaveLength(1)
+    expect(fetched).toHaveLength(2)
+    expect(elements.get('file-name')!.textContent).toBe('ghost-jackcess.mdb')
     const button = elements.get('tables')!.all('button').find((b) => b.dataset.table === 'Ghosts')!
     expect(button.textContent).toMatch(/^Ghosts/)
     button.click()
@@ -445,22 +458,48 @@ describe('sample file', () => {
     expect(elements.get('ghost-grid')!.all('caption')[0].textContent).toBe('Deleted rows: 100 recovered')
   })
 
-  it('fetches again on click when the first fetch failed', async () => {
-    await loadPage(1)
-    await new Promise((r) => setTimeout(r, 0))
+  it('opens the bakery database as golpar-1998.mdb with two tables and eight pictures on #sample click', async () => {
+    await loadPage(0)
     elements.get('sample')!.click()
     await vi.waitFor(() => expect(elements.get('work')!.hidden).toBe(false))
     expect(fetched).toHaveLength(2)
+    expect(elements.get('file-name')!.textContent).toBe('golpar-1998.mdb')
+    const tabs = elements.get('tables')!.all('button')
+    expect(tabs.map((b) => b.dataset.table)).toEqual(['Products', 'Orders'])
+    expect(elements.get('table-title')!.textContent).toBe('Products')
+    expect(elements.get('grid')!.all('img')).toHaveLength(8)
   })
 
-  it('reports a failure and keeps the first screen when both fetches fail', async () => {
-    await loadPage(2)
+  for (const [id, failOn] of [
+    ['sample', /golpar-1998/],
+    ['sample-deleted', /ghost-jackcess/],
+  ] as const) {
+    it(`fetches again on #${id} click when its first fetch failed`, async () => {
+      await loadPage(1, failOn)
+      await new Promise((r) => setTimeout(r, 0))
+      elements.get(id)!.click()
+      await vi.waitFor(() => expect(elements.get('work')!.hidden).toBe(false))
+      expect(fetched).toHaveLength(3)
+    })
+
+    it(`reports a failure and keeps the first screen when both fetches of #${id} fail`, async () => {
+      await loadPage(2, failOn)
+      await new Promise((r) => setTimeout(r, 0))
+      elements.get(id)!.click()
+      await vi.waitFor(() => expect(status()).toBe('The sample file could not be loaded.'))
+      expect(fetched).toHaveLength(3)
+      expect(elements.get('work')!.hidden).toBe(true)
+      expect(elements.get('drop')!.hidden).toBe(false)
+    })
+  }
+
+  it('keeps the other sample usable after one fails', async () => {
+    await loadPage(2, /golpar-1998/)
     await new Promise((r) => setTimeout(r, 0))
     elements.get('sample')!.click()
     await vi.waitFor(() => expect(status()).toBe('The sample file could not be loaded.'))
-    expect(fetched).toHaveLength(2)
-    expect(elements.get('work')!.hidden).toBe(true)
-    expect(elements.get('drop')!.hidden).toBe(false)
+    elements.get('sample-deleted')!.click()
+    await vi.waitFor(() => expect(elements.get('file-name')!.textContent).toBe('ghost-jackcess.mdb'))
   })
 })
 
@@ -469,7 +508,7 @@ import { openDatabase } from '../src/read'
 describe('file bar', () => {
   it('names the file, lists every table with its row count, and reopens the picker', async () => {
     await loadPage(0)
-    elements.get('sample')!.click()
+    elements.get('sample-deleted')!.click()
     await vi.waitFor(() => expect(elements.get('work')!.hidden).toBe(false))
     expect(elements.get('file-name')!.textContent).toBe('ghost-jackcess.mdb')
     const expected = openDatabase(new Uint8Array(sampleBytes)).tables
@@ -500,6 +539,7 @@ describe('file bar', () => {
     expect(primaries[0]).toMatch(/id="export"/)
     expect(tagOf('open-another')).toMatch(/class="[^"]*\bsecondary\b/)
     expect(tagOf('sample')).toMatch(/class="[^"]*\bsecondary\b/)
+    expect(tagOf('sample-deleted')).toMatch(/class="[^"]*\bsecondary\b/)
   })
 })
 
@@ -528,7 +568,7 @@ describe('first table shown after open', () => {
       }),
     }))
     await loadPage(0)
-    elements.get('sample')!.click()
+    elements.get('sample-deleted')!.click()
     await vi.waitFor(() => expect(elements.get('work')!.hidden).toBe(false))
     expect(elements.get('table-title')!.textContent).toBe('Beta')
   })
@@ -553,7 +593,7 @@ describe('first table shown after open', () => {
 describe('drop anywhere', () => {
   it('opens a .mdb dropped on the document while a file is open', async () => {
     await loadPage(0)
-    elements.get('sample')!.click()
+    elements.get('sample-deleted')!.click()
     await vi.waitFor(() => expect(elements.get('file-name')!.textContent).toBe('ghost-jackcess.mdb'))
     let prevented = false
     docListeners.drop!({
@@ -569,17 +609,18 @@ describe('drop anywhere', () => {
 describe('first screen while a file is open', () => {
   const FIRST_SCREEN = ['intro', 'drop', 'actions']
 
-  it('wraps the intro, the drop area, the sample button and the picker in the ids main.ts hides', () => {
+  it('wraps the intro, the drop area, both sample buttons and the picker in the ids main.ts hides', () => {
     expect(tagOf('intro')).toMatch(/class="intro"/)
     const actions = html.match(/<div id="actions"[^>]*>([\s\S]*?)\n {6}<\/div>/)?.[1] ?? ''
     expect(actions).toMatch(/id="sample"/)
+    expect(actions).toMatch(/id="sample-deleted"/)
     expect(actions).toMatch(/id="file"/)
   })
 
   it('hides the first screen after open and keeps open another, the progress sign and the status line', async () => {
     await loadPage(0)
     for (const id of FIRST_SCREEN) expect(elements.get(id)!.hidden, id).toBe(false)
-    elements.get('sample')!.click()
+    elements.get('sample-deleted')!.click()
     await vi.waitFor(() => expect(elements.get('work')!.hidden).toBe(false))
     for (const id of FIRST_SCREEN) expect(elements.get(id)!.hidden, id).toBe(true)
     for (const id of ['open-another', 'status']) expect(elements.get(id)!.hidden, id).toBe(false)
@@ -587,7 +628,7 @@ describe('first screen while a file is open', () => {
 
   it('moves the focus from a hidden control to the selected table tab', async () => {
     await loadPage(0)
-    const sample = elements.get('sample')!
+    const sample = elements.get('sample-deleted')!
     elements.get('actions')!.append(sample)
     sample.focus()
     sample.click()
@@ -599,7 +640,7 @@ describe('first screen while a file is open', () => {
 
   it('leaves the focus alone when it was not on the first screen', async () => {
     await loadPage(0)
-    elements.get('sample')!.click()
+    elements.get('sample-deleted')!.click()
     await vi.waitFor(() => expect(elements.get('work')!.hidden).toBe(false))
     const another = elements.get('open-another')!
     another.focus()
@@ -614,7 +655,7 @@ describe('first screen while a file is open', () => {
 
   it('shows progress while a second file opens and keeps the open file when it fails', async () => {
     await loadPage(0)
-    elements.get('sample')!.click()
+    elements.get('sample-deleted')!.click()
     await vi.waitFor(() => expect(elements.get('file-name')!.textContent).toBe('ghost-jackcess.mdb'))
     const progress = elements.get('progress')!
     let release!: () => void
@@ -644,6 +685,98 @@ describe('first screen while a file is open', () => {
   })
 })
 
+describe('Try deleted rows in the file bar', () => {
+  const next = () => elements.get('next-deleted')!
+  const openOwn = async (name: string, bytes: BlobPart) => {
+    const input = elements.get('file')! as El & { files: File[] }
+    input.files = [new File([bytes], name)]
+    input.listeners.change!()
+    await vi.waitFor(() => expect(elements.get('tables')!.all('button').map((b) => b.dataset.table)).toContain('Ghosts'))
+    expect(elements.get('file-name')!.textContent).toBe(name)
+  }
+
+  it('is a hidden secondary button in the file bar, styled like #open-another', () => {
+    const bar = html.match(/<div id="file-bar"[^>]*>([\s\S]*?)\n {8}<\/div>/)?.[1] ?? ''
+    expect(bar).toMatch(/<button id="next-deleted"[^>]*\bhidden\b[^>]*>Try deleted rows<\/button>/)
+    const classes = (id: string) => tagOf(id).match(/class="([^"]*)"/)?.[1] ?? ''
+    expect(classes('next-deleted')).toBe(classes('open-another'))
+    expect(classes('next-deleted')).toMatch(/\bsecondary\b/)
+  })
+
+  it('takes no room in the bar while it is hidden', () => {
+    expect(css).toMatch(/\.file-row:has\(> #next-deleted\[hidden\]\) \{\s*display:\s*none;/)
+  })
+
+  it('shows only while the bakery sample is open', async () => {
+    await loadPage(0)
+    elements.get('sample')!.click()
+    await vi.waitFor(() => expect(elements.get('file-name')!.textContent).toBe('golpar-1998.mdb'))
+    expect(next().hidden).toBe(false)
+  })
+
+  it('opens the deleted rows sample like #sample-deleted, then hides and moves the focus to the table tab', async () => {
+    await loadPage(0)
+    elements.get('sample')!.click()
+    await vi.waitFor(() => expect(elements.get('file-name')!.textContent).toBe('golpar-1998.mdb'))
+    next().focus()
+    next().click()
+    await vi.waitFor(() => expect(elements.get('file-name')!.textContent).toBe('ghost-jackcess.mdb'))
+    expect(fetched).toHaveLength(2)
+    expect(next().hidden).toBe(true)
+    expect(elements.get('ghost-note')!.textContent).toBe('100 of 100 deleted rows can be read.')
+    const tab = elements.get('tables')!.all('button').find((b) => b.attrs['aria-pressed'] === 'true')
+    expect(focusedEl).toBe(tab)
+  })
+
+  it('stays hidden for the deleted rows sample and for the first screen', async () => {
+    await loadPage(0)
+    expect(next().hidden).toBe(true)
+    elements.get('sample-deleted')!.click()
+    await vi.waitFor(() => expect(elements.get('file-name')!.textContent).toBe('ghost-jackcess.mdb'))
+    expect(next().hidden).toBe(true)
+  })
+
+  it('is hidden for a visitor file with the bakery name', async () => {
+    await loadPage(0)
+    elements.get('sample')!.click()
+    await vi.waitFor(() => expect(next().hidden).toBe(false))
+    await openOwn('golpar-1998.mdb', sampleBytes)
+    expect(next().hidden).toBe(true)
+  })
+
+  it('follows the file still shown after a failed open', async () => {
+    await loadPage(0)
+    elements.get('sample')!.click()
+    await vi.waitFor(() => expect(next().hidden).toBe(false))
+    const bad = new File([new TextEncoder().encode('not a database')], 'notes.mdb')
+    const input = elements.get('file')! as El & { files: File[] }
+    input.files = [bad]
+    input.listeners.change!()
+    await vi.waitFor(() => expect(status()).toBe(NOT_ACCESS))
+    expect(elements.get('file-name')!.textContent).toBe('golpar-1998.mdb')
+    expect(next().hidden).toBe(false)
+
+    await openOwn('mine.mdb', sampleBytes)
+    expect(next().hidden).toBe(true)
+    input.files = [bad]
+    input.listeners.change!()
+    await vi.waitFor(() => expect(status()).toBe(NOT_ACCESS))
+    expect(next().hidden).toBe(true)
+  })
+
+  it('keeps the button and the bakery file when the deleted rows sample cannot be loaded', async () => {
+    await loadPage(2)
+    await new Promise((r) => setTimeout(r, 0))
+    elements.get('sample')!.click()
+    await vi.waitFor(() => expect(next().hidden).toBe(false))
+    next().focus()
+    next().click()
+    await vi.waitFor(() => expect(status()).toBe('The sample file could not be loaded.'))
+    expect(elements.get('file-name')!.textContent).toBe('golpar-1998.mdb')
+    expect(next().hidden).toBe(false)
+    expect(focusedEl).toBe(next())
+  })
+})
 describe('sticky layers and file bar height', () => {
   const rule = (sel: string) =>
     [...outside.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
@@ -718,7 +851,7 @@ describe('sticky header and number columns', () => {
       }),
     }))
     await loadPage(0)
-    elements.get('sample')!.click()
+    elements.get('sample-deleted')!.click()
     await vi.waitFor(() => expect(elements.get('table-title')!.textContent).toBe('T'))
     const table = elements.get('grid')!.all('table')[0]
     const cls = (el: El) => (el as El & { className?: string }).className ?? ''
@@ -757,7 +890,7 @@ describe('long text', () => {
       }),
     }))
     await loadPage(0)
-    elements.get('sample')!.click()
+    elements.get('sample-deleted')!.click()
     await vi.waitFor(() => expect(elements.get('table-title')!.textContent).toBe('T'))
     const table = elements.get('grid')!.all('table')[0]
     const [first, second] = table.all('tbody')[0].all('tr').map((tr) => tr.all('td')[1])
@@ -803,7 +936,7 @@ describe('long text', () => {
       }),
     }))
     await loadPage(0)
-    elements.get('sample')!.click()
+    elements.get('sample-deleted')!.click()
     await vi.waitFor(() => expect(elements.get('table-title')!.textContent).toBe('T'))
 
     const live = elements.get('grid')!
@@ -814,8 +947,10 @@ describe('long text', () => {
     expect(buttons).toHaveLength(4)
     expect(dead.all('img')).toHaveLength(2)
     expect(dead.all('a')).toHaveLength(2)
-    // Static buttons and links come from index.html, which the fake DOM does not build.
-    const fixed = [...readFileSync('index.html', 'utf8').matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1].trim())
+    // Static buttons come from the Work_Area in index.html, which the fake DOM does not build.
+    // The first screen is hidden once a file is open, so #next-deleted is the only control named Try deleted rows.
+    const work = readFileSync('index.html', 'utf8').match(/<section id="work"[\s\S]*?<\/section>/)![0]
+    const fixed = [...work.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1].trim())
     const names = [...area.flatMap((el) => [...el.all('button'), ...el.all('a'), ...el.all('img')]).map(nameOf), ...fixed]
     expect(names.filter((n) => /^Show all/.test(n))).toHaveLength(4)
     expect(new Set(names).size, names.join(' | ')).toBe(names.length)
@@ -877,7 +1012,7 @@ describe('Feature: redesign, Property 4: Grid cells cap width and never set a mi
       }),
     }))
     await loadPage(0)
-    elements.get('sample')!.click()
+    elements.get('sample-deleted')!.click()
     await vi.waitFor(() => expect(elements.get('table-title')!.textContent).toBe('init'))
 
     const value = (type: string): fc.Arbitrary<unknown> => {
@@ -940,7 +1075,7 @@ describe('jump to the deleted rows', () => {
     expect(tagOf('ghost-jump')).toMatch(/class="secondary quiet"/)
 
     await loadPage(0)
-    elements.get('sample')!.click()
+    elements.get('sample-deleted')!.click()
     await vi.waitFor(() => expect(elements.get('table-title')!.textContent).toBe('Ghosts'))
     const jump = elements.get('ghost-jump')!
     expect(jump.hidden).toBe(false)
@@ -978,7 +1113,7 @@ describe('Deleted_Grid marking', () => {
 
   it('starts each deleted row with a § gutter cell and leaves the live grid without one', async () => {
     await loadPage(0)
-    elements.get('sample')!.click()
+    elements.get('sample-deleted')!.click()
     await vi.waitFor(() => expect(elements.get('table-title')!.textContent).toBe('Ghosts'))
     const ghost = elements.get('ghost-grid')!.all('table')[0]
     expect(ghost.all('caption')[0].textContent).toBe('Deleted rows: 100 recovered')
@@ -1145,7 +1280,7 @@ describe('opening, opened and no tables', () => {
 
   it('announces the file name and the table count after open', async () => {
     await loadPage(0)
-    elements.get('sample')!.click()
+    elements.get('sample-deleted')!.click()
     await vi.waitFor(() => expect(elements.get('work')!.hidden).toBe(false))
     const n = openDatabase(new Uint8Array(sampleBytes)).tables.length
     expect(status()).toBe(`Opened ghost-jackcess.mdb. ${n} ${n === 1 ? 'table' : 'tables'}.`)
@@ -1167,7 +1302,7 @@ describe('opening, opened and no tables', () => {
     }))
     await loadPage(0)
     elements.get('empty')!.hidden = true
-    elements.get('sample')!.click()
+    elements.get('sample-deleted')!.click()
     await vi.waitFor(() => expect(elements.get('work')!.hidden).toBe(false))
     expect(elements.get('empty')!.hidden).toBe(false)
     expect(elements.get('empty')!.textContent).toBe('This database has no tables.')
@@ -1248,6 +1383,7 @@ describe('Feature: redesign, Property 3: Every Fixed_Message appears unchanged',
   ]
   const NEW = [
     'Try a sample file',
+    'Try deleted rows',
     'Open another file',
     'Go to deleted rows',
     'This database has no tables.',
@@ -1408,13 +1544,15 @@ describe('Limits', () => {
       await (await import('../src/codepage')).loadAllTables()
       await new Promise((r) => setTimeout(r, 0))
       const atStart = fetched.length
-      expect(atStart).toBe(1)
+      expect(atStart).toBe(2)
 
       vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test')
       vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
 
       elements.get('sample')!.click()
-      await vi.waitFor(() => expect(elements.get('work')!.hidden).toBe(false))
+      await vi.waitFor(() => expect(elements.get('file-name')!.textContent).toBe('golpar-1998.mdb'))
+      elements.get('sample-deleted')!.click()
+      await vi.waitFor(() => expect(elements.get('file-name')!.textContent).toBe('ghost-jackcess.mdb'))
 
       const bytes = readFileSync('test/fixtures/hard-names.mdb')
       const input = elements.get('file')! as El & { files: File[] }

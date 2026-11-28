@@ -384,6 +384,11 @@ h2 {
   flex: none;
 }
 
+/* A hidden #next-deleted leaves no empty row and no extra gap in the bar. */
+.file-row:has(> #next-deleted[hidden]) {
+  display: none;
+}
+
 #codepage-note {
   margin: 0 0 var(--space-4);
 }

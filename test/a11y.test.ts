@@ -299,7 +299,7 @@ describe('Feature: redesign, Property 5: Every control has an accessible name', 
   // **Validates: Requirements 9.1, 9.2**
   it('names every control and leaves no empty element in the accessibility tree but #status', async () => {
     await loadPage()
-    elementFor('sample').click()
+    elementFor('sample-deleted').click()
     await vi.waitFor(() => expect(elementFor('work').hidden).toBe(false))
     const tables = elementFor('tables').all('button').map((b) => b.dataset.table)
     expect(tables.length).toBeGreaterThan(0)

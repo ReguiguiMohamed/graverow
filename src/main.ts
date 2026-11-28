@@ -6,7 +6,8 @@ import { CODE_PAGES, loadAllTables, loadTable } from './codepage'
 import { exportZip } from './export'
 import { unwrapOle } from './ole'
 import { openDatabase, PASSWORD_NOTE, type Rescued } from './read'
-import sampleUrl from '../test/fixtures/ghost-jackcess.mdb?url'
+import bakeryUrl from '../test/fixtures/golpar-1998.mdb?url'
+import deletedUrl from '../test/fixtures/ghost-jackcess.mdb?url'
 
 // Theme: the stored choice applies first. System removes data-theme so the media query decides.
 // Storage can be blocked, so every access is guarded.
@@ -78,14 +79,14 @@ ghostJump.addEventListener('click', () => {
   ghostGrid.scrollIntoView({ block: 'start' })
   ghostGrid.focus()
 })
-const sampleButton = $<HTMLButtonElement>('sample')
 const fileNameEl = $('file-name')
 const openAnother = $<HTMLButtonElement>('open-another')
+// Shown only while the bakery sample is open, so a visitor can reach the deleted rows sample.
+const nextDeleted = $<HTMLButtonElement>('next-deleted')
 const progress = $('progress')
 const empty = $('empty')
 // Hidden once a file is open, so the file bar and the deleted rows fit on a phone screen.
 const firstScreen = ['intro', 'drop', 'actions'].map((id) => $(id))
-const SAMPLE_NAME = 'ghost-jackcess.mdb'
 const fullValue = $('full-value') as HTMLDialogElement
 const fullValueTitle = $('full-value-title')
 const fullValueText = $('full-value-text')
@@ -117,12 +118,22 @@ let current: string | null = null
 let urls: string[] = []
 let sql: Promise<SqlJsStatic> | null = initSqlJs({ locateFile: () => wasmUrl })
 
-const fetchSample = () =>
-  fetch(sampleUrl).then((r) => {
+const fetchBytes = (url: string) =>
+  fetch(url).then((r) => {
     if (!r.ok) throw new Error(`Sample request failed: ${r.status}`)
     return r.arrayBuffer()
   })
-let samplePromise: Promise<ArrayBuffer> | null = fetchSample()
+
+interface Sample {
+  button: HTMLButtonElement
+  url: string
+  name: string
+  promise: Promise<ArrayBuffer> | null
+}
+const samples: Sample[] = [
+  { button: $<HTMLButtonElement>('sample'), url: bakeryUrl, name: 'golpar-1998.mdb', promise: null },
+  { button: $<HTMLButtonElement>('sample-deleted'), url: deletedUrl, name: 'ghost-jackcess.mdb', promise: null },
+]
 
 function say(message: string, error = false) {
   status.textContent = message
@@ -347,7 +358,8 @@ function showTableList() {
   linked.hidden = !linked.textContent
 }
 
-async function openFile(file: File) {
+// sample is set only for the bundled samples, so a visitor's file with the same name is not mistaken for one.
+async function openFile(file: File, sample: Sample | null = null) {
   say('Opening the file.')
   progress.hidden = false
   try {
@@ -356,9 +368,12 @@ async function openFile(file: File) {
     const cp = fromHeader ? opened.codePageFromHeader : 1252
     if (opened.jet3) await loadTable(cp)
 
+    // Read before hiding anything: a browser drops focus from a control the moment it is hidden.
+    const active = document.activeElement
     releaseUrls()
     db = opened
     fileName = file.name
+    nextDeleted.hidden = sample !== samples[0]
     fileNameEl.textContent = file.name
     current = null
     select.value = String(cp)
@@ -377,8 +392,7 @@ async function openFile(file: File) {
     empty.textContent = 'This database has no tables.'
     empty.hidden = opened.tables.length > 0
     work.hidden = false
-    const active = document.activeElement
-    const lostFocus = !!active && firstScreen.some((el) => el.contains(active))
+    const lostFocus = !!active && ((active === nextDeleted && nextDeleted.hidden) || firstScreen.some((el) => el.contains(active)))
     for (const el of firstScreen) el.hidden = true
     const first = opened.tables.find((t) => deletedCount(opened, t.name, cp) > 0) ?? opened.tables[0]
     const n = opened.tables.length
@@ -432,30 +446,31 @@ exportButton.addEventListener('click', async () => {
 
 // The preloaded sample is used when it arrived. A failed preload, or a preload that fails now,
 // gets one more request before the user is told.
-async function trySample() {
-  const pending = samplePromise
+async function trySample(sample: Sample) {
+  const pending = sample.promise
   let bytes: ArrayBuffer | null = null
   try {
-    bytes = await (pending ?? fetchSample())
+    bytes = await (pending ?? fetchBytes(sample.url))
   } catch {
     if (pending) {
       try {
-        bytes = await fetchSample()
+        bytes = await fetchBytes(sample.url)
       } catch {
         // Reported below.
       }
     }
   }
   if (!bytes) {
-    samplePromise = null
+    sample.promise = null
     say('The sample file could not be loaded.', true)
     return
   }
-  samplePromise = Promise.resolve(bytes)
-  await openFile(new File([bytes], SAMPLE_NAME))
+  sample.promise = Promise.resolve(bytes)
+  await openFile(new File([bytes], sample.name), sample)
 }
 
-sampleButton.addEventListener('click', () => void trySample())
+for (const sample of samples) sample.button.addEventListener('click', () => void trySample(sample))
+nextDeleted.addEventListener('click', () => void trySample(samples[1]))
 openAnother.addEventListener('click', () => fileInput.click())
 drop.addEventListener('click', () => fileInput.click())
 drop.addEventListener('keydown', (e) => {
@@ -504,7 +519,10 @@ fileInput.addEventListener('change', () => {
 // tried again when it is used.
 loadAllTables().catch(() => {})
 sql?.catch(() => (sql = null))
-const firstSample = samplePromise
-firstSample.catch(() => {
-  if (samplePromise === firstSample) samplePromise = null
-})
+for (const sample of samples) {
+  const preload = fetchBytes(sample.url)
+  sample.promise = preload
+  preload.catch(() => {
+    if (sample.promise === preload) sample.promise = null
+  })
+}

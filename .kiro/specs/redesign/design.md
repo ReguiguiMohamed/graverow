@@ -33,9 +33,9 @@ No change to the data path. `src/read.ts` and `src/export.ts` stay byte for byte
 Data flow is unchanged: file bytes -> `openDatabase` -> `{ tables, rows, ghosts, label }` -> grids and the File_Bar (`main.ts`), or `exportZip`. `main.ts` is still the only module that touches the DOM, so the Node tests keep running on the hand rolled fake DOM.
 
 ```
-index.html  ── ids, landmarks, the sample button, the File_Bar container
+index.html  ── ids, landmarks, the two sample buttons, the File_Bar container
 src/style.css ── :root tokens (light), prefers-color-scheme dark, all layout and state rules
-src/main.ts ── events, open/show, the File_Bar, the full value <dialog>, the jump control, the sample
+src/main.ts ── events, open/show, the File_Bar, the full value <dialog>, the jump control, the samples
    │
    ├─ read.ts (unchanged)   openDatabase -> rows / ghosts / label
    ├─ export.ts (unchanged) exportZip
@@ -43,17 +43,21 @@ src/main.ts ── events, open/show, the File_Bar, the full value <dialog>, the
    └─ ole.ts                unwrapOle
 ```
 
-### Startup fetches (requirement 1.5, 1.7, 10.4)
+### Startup fetches (requirement 1.5, 1.8, 10.4)
 
-At the top level `main.ts` already kicks off `loadAllTables()` and the sql.js wasm fetch without awaiting them, so the page answers events while they run (`test/page-early.test.ts`). The redesign adds the Sample_File to that set:
+At the top level `main.ts` already kicks off `loadAllTables()` and the sql.js wasm fetch without awaiting them, so the page answers events while they run (`test/page-early.test.ts`). The redesign adds the two Sample_Files to that set:
 
 ```ts
-import sampleUrl from '../test/fixtures/ghost-jackcess.mdb?url'
-let samplePromise: Promise<ArrayBuffer> | null = fetch(sampleUrl).then((r) => r.arrayBuffer())
-samplePromise.catch(() => (samplePromise = null))
+import bakeryUrl from '../test/fixtures/golpar-1998.mdb?url'
+import deletedUrl from '../test/fixtures/ghost-jackcess.mdb?url'
+const samples = [
+  { button: $('sample'), url: bakeryUrl, name: 'golpar-1998.mdb', promise: null },
+  { button: $('sample-deleted'), url: deletedUrl, name: 'ghost-jackcess.mdb', promise: null },
+]
+// At start each sample gets promise = fetchBytes(url); a rejection sets it back to null.
 ```
 
-Vite copies the fixture into `assets/` as a hashed local file because `assetsInlineLimit: 0` is set, and serves it same origin, which `connect-src 'self'` allows. The CSP meta tag in `index.html` is unchanged (requirement 10.3). A failed start fetch sets `samplePromise = null`; activating the button then fetches again (requirement 1.7), and a second failure shows a short message and keeps the First_Screen usable (requirement 1.8).
+Vite copies each fixture into `assets/` as a hashed local file because `assetsInlineLimit: 0` is set, and serves it same origin, which `connect-src 'self'` allows. The CSP meta tag in `index.html` is unchanged (requirement 10.3). A failed start fetch sets that sample's `promise` to `null`; activating its button then fetches again (requirement 1.8), and a second failure shows a short message and keeps the First_Screen and the other sample button usable (requirement 1.9).
 
 ## Layout
 
@@ -69,7 +73,7 @@ Vite copies the fixture into `assets/` as a hashed local file because `assetsInl
 │  │  or press Enter to       │  │
 │  │  choose one.             │  │
 │  └─────────────────────────┘  │
-│  [ Try a sample file ]        │  #sample (secondary, outline)
+│  [ Sample ] [ Deleted rows ]  │  #sample, #sample-deleted (secondary, outline)
 │  (file input, visually tied)  │
 │  status line (role=status)    │  #status
 └───────────────────────────────┘  all of the above inside 667px, no scroll
@@ -85,18 +89,19 @@ Vite copies the fixture into `assets/` as a hashed local file because `assetsInl
 │   ┌───────────────────────── #drop (max ~40rem, centred) ─────────────────┐   │
 │   │           Drop a .mdb file here, or press Enter to choose one.         │   │
 │   └───────────────────────────────────────────────────────────────────────┘   │
-│   [ Try a sample file ]                                                        │
+│   [ Try a sample file ]  [ Try deleted rows ]                                  │
 │   status line                                                                  │
 └────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The intro sentence (requirement 1.2) stays on one line at 1280px and may wrap at 375px. The drop area is drawn as the one primary action; the sample button is a secondary (outline) action (requirements 1.3, 1.4).
+The intro sentence (requirement 1.2) stays on one line at 1280px and may wrap at 375px. The drop area is drawn as the one primary action; the two sample buttons are secondary (outline) actions, side by side when the width allows, so that both are inside 375x667 (requirements 1.3, 1.4).
 
 ### Open file, 375px
 
 ```
 ┌───────────────────────────────┐  #file-bar  position: sticky; top: 0
 │ golpar-1998.mdb   [Open other]│  #file-name + #open-another
+│ [Try deleted rows]            │  #next-deleted (own row, only for the bakery sample, requirement 2.12)
 │ ‹ Products(8) Orders(42) … ›  │  #tables, own-box horizontal scroll (req 2.4, 8)
 │ Code page [windows-1252 ▾]    │  #codepage
 │ [ Export as zip ]             │  #export  (primary)
@@ -205,7 +210,7 @@ Every message reuses the exact existing string. The Status_Region is the one pla
 
 | State | Status_Region text | Page |
 | --- | --- | --- |
-| Nothing open | empty | First_Screen with drop area, intro, sample button (requirement 5.1) |
+| Nothing open | empty | First_Screen with drop area, intro, both sample buttons (requirement 5.1) |
 | Opening | `Opening the file.` | progress sign `#progress` next to the drop area (requirement 5.2) |
 | Opened | file name and table count | Work_Area; see new wording below (requirement 5.3) |
 | Password | `This database has a password. It was read without it.` | tables shown (requirement 5.4, mdb-rescue 1.6) |
@@ -215,7 +220,7 @@ Every message reuses the exact existing string. The Status_Region is the one pla
 | Export running | `Building the zip.` | export button disabled (requirement 5.9) |
 | Export done | `Export finished.` | export button enabled (requirement 5.10) |
 | Export failed | `The export failed. ` + reason, error | page usable (requirement 5.11, mdb-rescue 5.10) |
-| Sample fetch failed | new short message (below) | First_Screen usable (requirement 1.8) |
+| Sample fetch failed | new short message (below) | First_Screen usable (requirement 1.9) |
 
 Errors are marked by a sign that is not color (a leading warning glyph in `#status.error::before`) and by the danger color (requirement 5.8).
 
@@ -224,9 +229,10 @@ Errors are marked by a sign that is not color (a leading warning glyph in `#stat
 - Opened announcement, requirement 5.3: `Opened <file name>. <N> tables.` (singular `1 table.`).
 - No user table, requirement 5.5, shown in the Work_Area body: `This database has no tables.`
 - Jump control label, requirement 4.2: `Go to deleted rows`.
-- Sample button, requirement 1.3: `Try a sample file`.
+- Sample buttons, requirement 1.3: `Try a sample file` and `Try deleted rows`.
 - Open-another control, requirement 2.7: `Open another file`.
-- Sample fetch failure, requirement 1.8, in Status_Region: `The sample file could not be loaded.`
+- Next-deleted control, requirement 2.12: `Try deleted rows`, shown in the File_Bar only while the bakery sample is open.
+- Sample fetch failure, requirement 1.9, in Status_Region: `The sample file could not be loaded.`
 
 These are the only new reader-facing strings; every other string is a Fixed_Message carried unchanged (requirement 10.6).
 
@@ -269,7 +275,7 @@ This runs no transition or animation and shows the progress sign still (requirem
 
 **Kept unchanged** (tests and `main.ts` depend on them): `app`, `drop`, `file`, `status`, `work`, `codepage`, `codepage-note`, `tables`, `linked`, `export`, `table-title`, `limit`, `grid`, `ghost-note`, `ghost-grid`.
 
-**Added**: `sample` (Try a sample file button), `file-bar` (sticky container), `file-name` (file name text), `open-another` (open another file button), `ghost-jump` (jump to deleted rows), `progress` (progress sign), `full-value` (the disclosure `<dialog>`).
+**Added**: `sample` (Try a sample file button), `sample-deleted` (Try deleted rows button), `file-bar` (sticky container), `file-name` (file name text), `open-another` (open another file button), `next-deleted` (Try deleted rows button in the file bar, bakery sample only), `ghost-jump` (jump to deleted rows), `progress` (progress sign), `full-value` (the disclosure `<dialog>`).
 
 **Changed**: none renamed. The existing controls move inside `#file-bar` in the markup but keep their ids, so `heading.test.ts`, `page.test.ts`, `page-limit.test.ts`, `page-image.test.ts` and `ghost-caption.test.ts` still find them. The exact lines `tableTitle.hidden = !tableLabel` and the `tableTitle.textContent = ''` / `tableTitle.hidden = true` pair stay in `main.ts` (heading.test.ts).
 
@@ -277,8 +283,8 @@ This runs no transition or animation and shows the progress sign still (requirem
 
 All of the below lives in `src/main.ts`. No framework. The redesign adds functions and leaves the existing ones in place:
 
-- `trySample()`: if `samplePromise` is null, re-fetch; then open the bytes as a `File`-like value named `ghost-jackcess.mdb` through the existing `openFile`, so the sample opens with its Ghost_Note and Deleted_Grid and no further action (requirement 1.6). On failure, `say('The sample file could not be loaded.', true)` and keep the First_Screen (requirement 1.8).
-- `openFile(file)`: unchanged flow, plus it sets `#file-name`, announces `Opened <name>. <N> tables.`, shows the progress sign while running and hides it after (requirements 5.2, 5.3), and handles the no-table case (requirement 5.5).
+- `trySample(sample)`, one function for `#sample`, `#sample-deleted` and `#next-deleted` (which opens the deleted sample): if `sample.promise` is null, re-fetch; then open the bytes as a `File`-like value named `sample.name` through the existing `openFile`, so `golpar-1998.mdb` opens with its pictures (requirement 1.6) and `ghost-jackcess.mdb` opens with its Ghost_Note and Deleted_Grid (requirement 1.7), with no further action. On failure, `say('The sample file could not be loaded.', true)` and keep the First_Screen (requirement 1.9).
+- `openFile(file, sample)`: unchanged flow. `trySample` passes the sample, which shows `#next-deleted` only when it is the bakery sample, so a visitor file with the same name hides it. The state changes only after a successful open, so a failed open leaves the button matching the file still shown. It reads the focused element before hiding anything, and moves focus to the selected table tab when `#next-deleted` or a first screen control had it. It also sets `#file-name`, announces `Opened <name>. <N> tables.`, shows the progress sign while running and hides it after (requirements 5.2, 5.3), and handles the no-table case (requirement 5.5).
 - `buildGrid(...)`: unchanged signature; gains the `num` class on Number_Column cells and the clamp-plus-disclosure for long text/memo cells. The caption and `scope="col"` and `dir="auto"` behavior stay (page.test.ts, ghost-caption.test.ts).
 - `showTable(name)`: unchanged, plus it wires `#ghost-jump` when `ghosts.deleted > 0` and clears it in `clearGhosts()`.
 - Drop target is the whole page while a file is open (requirement 2.8): the existing `drop`/`dragover` listeners move to also cover `document` with the same class toggle, guarded so a drop anywhere opens a `.mdb`.
@@ -288,7 +294,7 @@ All of the below lives in `src/main.ts`. No framework. The redesign adds functio
 
 The Node tests use a hand-rolled `El` class, not jsdom (no new dependency allowed, requirement 10.1). New code must not break the existing fake DOMs:
 
-- The sample, open-another and jump controls use only `addEventListener`, `textContent`, `hidden` and `click()`, all already supported.
+- The sample, open-another, next-deleted and jump controls use only `addEventListener`, `textContent`, `hidden` and `click()`, all already supported.
 - `scrollIntoView` and `focus()` are called only on the jump path, which the existing tests do not trigger; `redesign.test.ts` adds no-op `scrollIntoView`/`focus` to its own `El` copy, extending the fake DOM only by what the new code needs.
 - The `<dialog>` `showModal`/`close` are called only on the long-value path, which the existing tests do not trigger; `redesign.test.ts` adds them to its own `El` when it tests that path.
 
@@ -335,7 +341,7 @@ This redesign changes look and wiring, not the data path. Most acceptance criter
 ## Error Handling
 
 - Wrong file type, damaged file, password and export failure keep their exact messages and keep the page usable (requirements 5.4, 5.6, 5.7, 5.11), handled by the existing `try/catch` in `openFile` and the export click handler.
-- The sample fetch is best-effort: a start failure is swallowed and retried on use; a use failure shows `The sample file could not be loaded.` and leaves the First_Screen working (requirements 1.7, 1.8).
+- The sample fetch is best-effort: a start failure is swallowed and retried on use; a use failure shows `The sample file could not be loaded.` and leaves the First_Screen working (requirements 1.8, 1.9).
 - Reading deleted rows stays a bonus: a failure in `db.ghosts` is caught and must not hide the live rows (kept from `showTable`).
 - Errors are shown, never thrown to the console (tech.md): every user-caused failure ends in a short plain message in `#status`.
 
@@ -348,9 +354,9 @@ Dual approach: example and static tests for the layout, theme, motion and access
   - Property 2: parse `src/style.css`, resolve every token for light and dark, and assert every text pair >= 4.5:1 and every border/focus/mark pair >= 3:1. Enumerates the fixed token set.
   - Property 3: read `src/main.ts` and `index.html` as text and assert every Fixed_Message of requirement 10.6 is present verbatim.
   - Property 4: reuse the `grid-cell` rule parser to re-assert the pinned `td`/`table`/`#grid,#ghost-grid` values (requirement 10.8).
-  - Example: markup carries `#sample`, `#file-bar`, `#file-name`, `#open-another`, `#ghost-jump`, `#progress`, the sticky `#file-bar`, the double-hairline rule and the start-edge accent bar.
-  - Example on the fake DOM: activating `#sample` opens the sample and shows the Ghost_Note and a captioned `#ghost-grid` (requirement 1.6); the jump control is wired only when deleted rows exist.
+  - Example: markup carries `#sample`, `#sample-deleted`, `#file-bar`, `#file-name`, `#open-another`, `#ghost-jump`, `#progress`, the sticky `#file-bar`, the double-hairline rule and the start-edge accent bar.
+  - Example on the fake DOM: activating `#sample-deleted` opens the Deleted_Sample and shows the Ghost_Note and a captioned `#ghost-grid` (requirement 1.7); activating `#sample` opens `golpar-1998.mdb` with eight pictures (requirement 1.6) and shows `#next-deleted`, which opens the Deleted_Sample, hides itself and moves the focus to the table tab (requirements 2.12, 2.13); the jump control is wired only when deleted rows exist.
 - **`test/a11y.test.ts`** (new): static checks over `index.html` and `src/style.css` for `lang="en"`, `role="status"`, a label or accessible name on every control, `tabindex="0"` on the drop area and both grid boxes, the focus outline token (>= 2px, accent), the 24px minimum target size rule, and `font-variant-numeric: tabular-nums` on counts and numbers. These cover the statically checkable parts of requirement 9.
-- **Browser checks** (requirement 10.11, `npm run check`, and the read-only `ui-review` Playwright agent): first screen fits 375x667 and 1280x800 without scroll; the File_Bar stays on screen while scrolling; the full-value dialog opens, closes on Escape and returns focus; reduced motion stops animation; light and dark themes render; no network request fires after load while trying the sample, opening, picking a table or code page, or exporting (requirement 10.4).
+- **Browser checks** (requirement 10.11, `npm run check`, and the read-only `ui-review` Playwright agent): first screen fits 375x667 and 1280x800 without scroll; the File_Bar stays on screen while scrolling; the full-value dialog opens, closes on Escape and returns focus; reduced motion stops animation; light and dark themes render; no network request fires after load while trying a sample, opening, picking a table or code page, or exporting (requirement 10.4).
 
 Each task of this spec must leave `npm run check` passing (requirement 10.11).
