@@ -71,7 +71,10 @@ export function ghostSlots(
   return { deleted, slots }
 }
 
+// A damaged count or offset can point past the page. Throw as Buffer.readUInt16LE does instead
+// of reading undefined as 0.
 function readU16(page: Uint8Array, at: number): number {
+  if (at < 0 || at + 2 > page.length) throw new RangeError(`Offset ${at} is outside the page`)
   return page[at] | (page[at + 1] << 8)
 }
 

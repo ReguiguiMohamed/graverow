@@ -162,5 +162,6 @@ describe('export round trip', () => {
         }
       }),
     )
-  })
+    // Alone this takes under a second. Beside the other files' properties it can pass 5 seconds.
+  }, 30_000)
 })

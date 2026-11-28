@@ -3,9 +3,17 @@ import { defineConfig } from 'vitest/config'
 
 const ROWS_MODULE = fileURLToPath(new URL('./src/patch/rows.ts', import.meta.url)).replaceAll('\\', '/')
 
-// Table.js imports its own package by relative path, so it cannot be aliased. Three exact edits
-// route its row reading through src/patch/rows.ts and add getGhosts for deleted rows. A miss throws so the build and tests fail.
+// Table.js imports its own package by relative path, so it cannot be aliased. Exact edits route
+// its row reading through src/patch/rows.ts, add getGhosts for deleted rows and stop at a table
+// definition page seen before, since a loop of those pages never ends. A miss throws so the build and tests fail.
 const EDITS: [from: string, to: string][] = [
+  [
+    'while (nextDefinitionPage > 0) {',
+    `const __seenDefinitions = new Set();
+        while (nextDefinitionPage > 0) {
+            if (__seenDefinitions.has(nextDefinitionPage)) throw new Error('Table definition pages form a loop');
+            __seenDefinitions.add(nextDefinitionPage);`,
+  ],
   [
     'const recordOffsets = this.#getRecordOffsets(pageBuffer);',
     'const recordOffsets = __rowSlots(pageBuffer, this.#database.format, (p) => this.#getDataPage(p));',

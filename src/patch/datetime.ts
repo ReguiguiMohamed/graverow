@@ -6,7 +6,8 @@ const EPOCH_DAYS = 25569 // 1899-12-30 to 1970-01-01
 // integers, on the exact value of the double. The Date holds the wall clock in its UTC fields.
 // A double that gives no valid Date is returned as the number, so one bad cell stays readable.
 export function readDateTime(buffer: Uint8Array): Date | number {
-  const view = new DataView(buffer.buffer, buffer.byteOffset, 8)
+  // The view ends with the field, so a short field throws instead of reading the bytes after it.
+  const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength)
   const d = view.getFloat64(0, true)
   if (!Number.isFinite(d)) return d
 
