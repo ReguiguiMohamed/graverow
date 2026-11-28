@@ -1438,3 +1438,10 @@ describe('theme switch', () => {
     expect(html).toMatch(/<input id="theme-system"[^>]*\bchecked\b/)
   })
 })
+
+describe('start screen left edge', () => {
+  it('left-aligns #drop and .actions like the title and intro', () => {
+    expect(outside.match(/^#drop \{([^}]*)\}/m)?.[1] ?? '').toMatch(/margin:\s*0 0 var\(--space-4\);/)
+    expect(outside.match(/^\.actions \{([^}]*)\}/m)?.[1] ?? '').toMatch(/margin:\s*0;/)
+  })
+})
