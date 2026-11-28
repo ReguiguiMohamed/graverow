@@ -405,10 +405,12 @@ select {
   border-radius: var(--radius-sm);
 }
 
-/* opacity: 1 undoes the browser fade, which drops disabled text below 4.5 to 1. */
+/* opacity: 1 undoes the browser fade, which drops disabled text below 4.5 to 1.
+   The dashed border marks the picker as off without lowering the text contrast. */
 select:disabled {
   color: var(--ink-2);
   background: var(--s-2);
+  border: var(--hairline) dashed var(--line);
   opacity: 1;
   cursor: not-allowed;
 }

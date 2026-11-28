@@ -74,7 +74,7 @@ There are three custom agents in `.kiro/agents/`. `jet-pages` builds the deleted
 
 The `jet-rescue` power holds one skill, one reference file and one MCP server.
 
-Tests hold 14 fast-check property definitions in 6 files. They found two counterexamples, both test mistakes, and no product bug.
+Tests hold 16 fast-check property definitions in 7 files. The earlier ones found two counterexamples, both test mistakes. The two properties in `test/fuzz.test.ts` damage file bytes. They then found three faults in the product that the other tests missed. A row slot was read past the end of its page. A money or date field was read past its end. A table definition looped forever. All three are fixed.
 
 All 14 `redesign` tasks were ticked, with tests passing, while a real browser showed requirement 4.1 failing: the deleted row note was not on the first screen. The tests used a fake DOM and read CSS as text. `kiro-cli` fixed it.
 
@@ -82,7 +82,7 @@ Sonnet 5.5, Opus 5.5 and GPT-5.6 Sol tried to recover more deleted rows from 550
 
 ## Credits
 
-- mdb-reader (MIT) reads the `.mdb` files. `vite.config.ts` applies patches to its row reading and its currency, replication ID, date and OLE handling, so values stay the same on every read and text keeps every byte.
+- mdb-reader (MIT) reads the `.mdb` files. `vite.config.ts` applies patches to its row reading, its table definition reading with a loop check, and its currency, replication ID, date and OLE handling, so values stay the same on every read and text keeps every byte.
 - sql.js (MIT) writes the SQLite database.
 - fflate (MIT) writes the zip.
 - The Jackcess test files under `test/fixtures/` (Apache 2.0, see `test/fixtures/NOTICE.md`).
