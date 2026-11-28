@@ -11,37 +11,68 @@
     <title>Access 97 Rescue</title>
   </head>
   <body>
+    <header class="masthead">
+      <fieldset id="theme" class="theme">
+        <legend class="visually-hidden">Theme</legend>
+        <input id="theme-system" type="radio" name="theme" value="system" checked />
+        <label for="theme-system">System</label>
+        <input id="theme-light" type="radio" name="theme" value="light" />
+        <label for="theme-light">Light</label>
+        <input id="theme-dark" type="radio" name="theme" value="dark" />
+        <label for="theme-dark">Dark</label>
+      </fieldset>
+    </header>
     <main id="app">
       <h1>Access 97 Rescue</h1>
-      <p>Open an old Access 97 .mdb file and get the data out. The file is read on your device and is never uploaded.</p>
-
-      <div id="drop" role="button" tabindex="0">Drop a .mdb file here, or press Enter to choose one.</div>
-      <p>
-        <label for="file">Access file</label>
-        <input id="file" type="file" accept=".mdb" />
-      </p>
-
+      <p id="intro" class="intro">Open an old Access 97 .mdb file and get the data out. The file is read on your device and is never uploaded.</p>
+      <div id="drop" class="primary" role="button" tabindex="0">Drop a .mdb file here, or press Enter to choose one.</div>
+      <div id="actions" class="actions">
+        <button id="sample" class="secondary" type="button">Try a sample file</button>
+        <p class="picker">
+          <label for="file">Access file</label>
+          <input id="file" type="file" accept=".mdb" />
+        </p>
+      </div>
+      <p id="progress" hidden>Reading the file…</p>
       <p id="status" role="status"></p>
 
       <section id="work" hidden>
-        <p>
-          <label for="codepage">Text code page</label>
-          <select id="codepage"></select>
-        </p>
+        <div id="file-bar" role="region" aria-label="Open file">
+          <p class="file-row file-head">
+            <strong id="file-name"></strong>
+            <button id="open-another" class="secondary quiet" type="button">Open another file</button>
+          </p>
+          <h2 id="tables-title" class="visually-hidden">Tables</h2>
+          <ul id="tables" aria-labelledby="tables-title"></ul>
+          <p id="linked" hidden></p>
+          <p class="file-row">
+            <span>
+              <label for="codepage">Text code page</label>
+              <select id="codepage"></select>
+            </span>
+            <button id="export" class="primary" type="button">Export as zip</button>
+          </p>
+        </div>
         <p id="codepage-note"></p>
 
-        <h2>Tables</h2>
-        <ul id="tables"></ul>
-        <p id="linked"></p>
-
-        <p><button id="export" type="button">Export as zip</button></p>
-
+        <p id="empty" hidden>This database has no tables.</p>
         <h2 id="table-title" hidden></h2>
-        <p id="limit"></p>
-        <div id="grid"></div>
+        <p id="ghost-summary" class="ghost-summary" hidden>
+          <span id="ghost-summary-text"></span>
+          <button id="ghost-jump" class="secondary quiet" type="button" hidden>Go to deleted rows</button>
+        </p>
+        <p id="limit" hidden></p>
+        <div id="grid" role="region" tabindex="0" aria-label="Live rows"></div>
         <p id="ghost-note" hidden></p>
-        <div id="ghost-grid"></div>
+        <div id="ghost-grid" role="region" tabindex="0" aria-label="Deleted rows" hidden></div>
       </section>
+      <dialog id="full-value" aria-labelledby="full-value-title">
+        <h2 id="full-value-title"></h2>
+        <div id="full-value-text" dir="auto" tabindex="0"></div>
+        <p class="dialog-actions">
+          <button id="full-value-close" class="secondary" type="button">Close</button>
+        </p>
+      </dialog>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

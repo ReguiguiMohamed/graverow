@@ -49,6 +49,7 @@ const elements = new Map<string, El>()
 vi.stubGlobal('document', {
   getElementById: (id: string) => elements.get(id) ?? elements.set(id, new El()).get(id)!,
   createElement: () => new El(),
+  addEventListener() {},
 })
 vi.stubGlobal('Option', class {})
 URL.createObjectURL = () => 'blob:picture'

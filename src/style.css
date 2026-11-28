@@ -1,81 +1,541 @@
+:root {
+  color-scheme: light;
+  --s-0: #f7f5f0;
+  --s-1: #fffefb;
+  --s-2: #edeae3;
+  --s-3: #e3dfd6;
+  --line: #d9d4c9;
+  --line-strong: #7a7468;
+  --ink: #1f1d1a;
+  --ink-2: #575249;
+  --accent: #1f3a68;
+  --on-accent: #ffffff;
+  --accent-soft: #e4e9f2;
+  --success: #2b6636;
+  --warning: #7f5300;
+  --danger: #9e2a20;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --tracking-tight: -0.01em;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-h2: 1.375rem;
+  --text-h1: 2rem;
+  --leading-body: 1.5;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --hairline: 1px;
+  --target-min: 24px;
+  --motion: 200ms;
+  --motion-min: 150ms;
+  --motion-max: 250ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Dark follows the system unless the user picked Light; Dark from the switch always applies. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --s-0: #1a1c1f;
+    --s-1: #212428;
+    --s-2: #2a2e33;
+    --s-3: #33383e;
+    --line: #3a3f45;
+    --line-strong: #7f868e;
+    --ink: #e8e6e1;
+    --ink-2: #b3afa7;
+    --accent: #8fb1e8;
+    --on-accent: #10141b;
+    --accent-soft: #24324a;
+    --success: #7dc38a;
+    --warning: #ddb25a;
+    --danger: #f0897f;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --s-0: #1a1c1f;
+  --s-1: #212428;
+  --s-2: #2a2e33;
+  --s-3: #33383e;
+  --line: #3a3f45;
+  --line-strong: #7f868e;
+  --ink: #e8e6e1;
+  --ink-2: #b3afa7;
+  --accent: #8fb1e8;
+  --on-accent: #10141b;
+  --accent-soft: #24324a;
+  --success: #7dc38a;
+  --warning: #ddb25a;
+  --danger: #f0897f;
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  line-height: 1.4;
-  color: #1c1c1c;
-  background: #fafafa;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  color: var(--ink);
+  background: var(--s-0);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
+/* About the File_Bar height, so a control scrolled into view by focus is not hidden under it. */
+html {
+  scroll-padding-top: calc(var(--space-8) * 3);
+}
+
+/* Every control is at least 24 by 24 CSS pixels. */
+button,
+select,
+input {
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+}
+
+/* clip, not hidden, so no scroll container forms and the sticky file bar still works. */
+html,
+body {
+  overflow-x: clip;
+}
+
+/* Wide enough for the grids at 1280px; prose keeps its own narrower measure. */
 main {
-  max-width: 64rem;
+  max-width: 80rem;
   overflow-wrap: anywhere;
   margin: 0 auto;
-  padding: 1rem;
+  padding: var(--space-4);
 }
 
 :focus-visible {
-  outline: 3px solid #0b57d0;
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
-#drop {
-  padding: 2rem 1rem;
-  text-align: center;
-  border: 2px dashed #666;
-  border-radius: 8px;
-  background: #fff;
+[hidden] {
+  display: none !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+h1,
+h2 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.25;
+}
+
+/* Theme switch: sits in the h1 row, top right. On narrow screens it moves above the h1. */
+.masthead {
+  position: relative;
+  max-width: 80rem;
+  margin: 0 auto;
+}
+
+.theme {
+  position: absolute;
+  top: calc(var(--space-4) + var(--space-6) + var(--space-1));
+  right: var(--space-4);
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: var(--hairline) solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--s-1);
+  font-size: var(--text-sm);
+}
+
+.theme input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.theme label {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+  margin: 0;
+  padding: 0 var(--space-3);
+  font-weight: 400;
+  color: var(--ink-2);
   cursor: pointer;
+  transition: background-color var(--motion) var(--ease);
+}
+
+.theme label + input + label {
+  border-inline-start: var(--hairline) solid var(--line-strong);
+}
+
+.theme label:hover {
+  color: var(--ink);
+  background: var(--s-3);
+}
+
+.theme input:checked + label {
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--accent-soft);
+}
+
+.theme input:focus-visible + label {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 36rem) {
+  .theme {
+    position: static;
+    width: max-content;
+    margin: var(--space-3) var(--space-3) 0 auto;
+  }
+}
+
+h1 {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--text-h1);
+}
+
+h2 {
+  font-size: var(--text-h2);
+}
+
+.intro {
+  max-width: 40rem;
+  margin: 0 0 var(--space-6);
+  color: var(--ink-2);
+}
+
+#drop {
+  max-width: 40rem;
+  margin: 0 auto var(--space-4);
+  padding: var(--space-8) var(--space-5);
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: var(--text-h2);
+  color: var(--accent);
+  border: calc(var(--hairline) * 2) dashed var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--s-1);
+  cursor: pointer;
+  transition:
+    background-color var(--motion) var(--ease),
+    border-color var(--motion) var(--ease);
+}
+
+#drop:hover {
+  background: var(--accent-soft);
 }
 
 #drop.over {
-  border-color: #0b57d0;
-  background: #e8f0fe;
+  border: calc(var(--hairline) * 3) solid var(--accent);
+  background: var(--accent-soft);
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.actions .picker {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+#progress,
+#status {
+  max-width: 40rem;
+  margin: var(--space-3) auto;
+}
+
+#progress {
+  color: var(--ink-2);
+}
+
+/* The only looping animation. Under reduced motion the ring stays still. */
+#progress::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: var(--space-2);
+  vertical-align: -0.15em;
+  border: calc(var(--hairline) * 2) solid var(--line);
+  border-top: calc(var(--hairline) * 2) solid var(--accent);
+  border-radius: 50%;
+  animation: spin calc(var(--motion) * 4) linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+#work:not([hidden]) {
+  animation: fade-in var(--motion) var(--ease);
+}
+
+#grid > table {
+  animation: fade-in var(--motion-min) var(--ease);
+}
+
+#ghost-grid:not([hidden]) {
+  animation: rise-in var(--motion) var(--ease);
+}
+
+#export {
+  transition: opacity var(--motion) var(--ease);
+}
+
+#export:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+#file-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 calc(var(--space-4) * -1) var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--s-2);
+  border-bottom: var(--hairline) solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+
+/* Each part takes a full row; min-width: 0 lets the tab strip scroll in its own box. */
+#file-bar > * {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+#file-bar p {
+  margin: 0;
+}
+
+/* The file name wraps inside its part, so the button stays on the same row. */
+.file-row.file-head {
+  flex-wrap: nowrap;
+}
+
+#open-another {
+  flex: none;
+}
+
+#codepage-note {
+  margin: 0 0 var(--space-4);
+}
+
+.file-row > * {
+  min-width: 0;
+}
+
+#codepage {
+  max-width: 100%;
+}
+
+.file-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+#file-name {
+  font-family: var(--font-sans);
+  font-size: var(--text-h2);
+  overflow-wrap: anywhere;
+}
+
+#codepage-note,
+#linked {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+
 label {
-  margin-right: 0.5rem;
+  margin-right: var(--space-2);
   font-weight: 600;
 }
 
+/* One line tall even when empty, so a message appearing moves nothing below it. */
 #status {
-  min-height: 1.4em;
+  min-height: calc(var(--leading-body) * 1em);
   font-weight: 600;
 }
 
 #status.error {
-  color: #b3261e;
+  color: var(--danger);
+}
+
+/* The glyph marks errors without relying on color. Screen readers hear "Error:" instead. */
+#status.error::before {
+  content: '\26A0\FE0E\00A0';
+  content: '\26A0\FE0E\00A0' / 'Error: ';
 }
 
 #tables {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0;
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+  max-width: 100%;
+  margin: 0;
+  padding: 0 0 var(--space-1);
+  overflow-x: auto;
   list-style: none;
+  border-bottom: var(--hairline) solid var(--line);
+}
+
+#tables button.tab {
+  padding: var(--space-1) var(--space-3);
+  white-space: nowrap;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+#tables button.tab:hover {
+  background: var(--s-3);
+}
+
+#tables button.tab[aria-pressed='true'] {
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--s-1);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+#tables .count {
+  margin-left: var(--space-1);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 button {
-  padding: 0.4rem 0.8rem;
+  padding: var(--space-1) var(--space-3);
   font: inherit;
+  color: var(--ink);
+  background: var(--s-1);
+  border: var(--hairline) solid var(--line-strong);
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
-button[aria-pressed='true'] {
-  color: #fff;
-  background: #0b57d0;
+button.primary {
+  padding: var(--space-2) var(--space-4);
+  font-weight: 600;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
+button.secondary {
+  padding: var(--space-2) var(--space-4);
+  color: var(--accent);
+  background: var(--s-1);
+  border: var(--hairline) solid var(--accent);
+  transition: background-color var(--motion) var(--ease);
+}
+
+button.secondary:hover {
+  background: var(--accent-soft);
+}
+
+button.secondary.quiet {
+  padding: var(--space-1) var(--space-2);
+  border-color: var(--line-strong);
+}
+
+.ghost-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ghost-summary[hidden] {
+  display: none;
+}
+
+button[aria-pressed='true'] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+/* isolate keeps the sticky grid header under the sticky file bar. */
 #grid,
 #ghost-grid {
+  isolation: isolate;
   max-width: 100%;
   max-height: 70vh;
   overflow: auto;
-  background: #fff;
-  border: 1px solid #ccc;
+  background: var(--s-1);
+  border: var(--hairline) solid var(--line-strong);
+}
+
+/* Deleted_Grid: a double rule above it and an accent bar on its start edge. */
+#ghost-grid {
+  border-top: calc(var(--hairline) * 3) double var(--line-strong);
+  border-inline-start: calc(var(--hairline) * 4) solid var(--accent);
+}
+
+#ghost-grid caption {
+  font-variant-numeric: tabular-nums;
+}
+
+.gutter {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  color: var(--ink-2);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 
 table {
@@ -85,18 +545,34 @@ table {
 
 th,
 td {
-  padding: 0.3rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   text-align: start;
   vertical-align: top;
-  border: 1px solid #ddd;
+  border: var(--hairline) solid var(--line);
 }
 
 th {
-  background: #eee;
+  background: var(--s-2);
+  white-space: nowrap;
+}
+
+#grid thead th,
+#ghost-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--s-2);
+  border-bottom: var(--hairline) solid var(--line-strong);
+}
+
+.num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 
 caption {
-  padding: 0.3rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-sans);
   font-weight: 600;
   text-align: start;
 }
@@ -106,8 +582,82 @@ td {
   overflow-wrap: anywhere;
 }
 
+td .clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  max-height: calc(var(--leading-body) * 4em);
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+
+td button.more {
+  margin-top: var(--space-1);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+
+#full-value {
+  width: min(48rem, 90vw);
+  max-height: 80vh;
+  padding: var(--space-5);
+  color: var(--ink);
+  background: var(--s-0);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+#full-value::backdrop {
+  background: var(--ink);
+  opacity: 0.3;
+}
+
+#full-value h2 {
+  margin: 0 0 var(--space-3);
+}
+
+#full-value-text {
+  max-height: 60vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: var(--space-4) 0 0;
+}
+
 td img {
   display: block;
   max-width: 96px;
   max-height: 96px;
+}
+
+/* Small screens (320px to 375px): less padding so every control fits. */
+@media (max-width: 30rem) {
+  main {
+    padding: var(--space-3);
+  }
+  #file-bar {
+    margin: 0 calc(var(--space-3) * -1) var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+  #file-name {
+    font-size: var(--text-base);
+  }
+  #drop {
+    padding: var(--space-6) var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

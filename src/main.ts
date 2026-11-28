@@ -6,11 +6,56 @@ import { CODE_PAGES, loadAllTables, loadTable } from './codepage'
 import { exportZip } from './export'
 import { unwrapOle } from './ole'
 import { openDatabase, PASSWORD_NOTE, type Rescued } from './read'
+import sampleUrl from '../test/fixtures/ghost-jackcess.mdb?url'
+
+// Theme: the stored choice applies first. System removes data-theme so the media query decides.
+// Storage can be blocked, so every access is guarded.
+type Theme = 'system' | 'light' | 'dark'
+const THEMES: Theme[] = ['system', 'light', 'dark']
+const THEME_KEY = 'theme'
+
+function applyTheme(theme: Theme) {
+  const root = document.documentElement
+  if (!root) return
+  if (theme === 'system') delete root.dataset.theme
+  else root.dataset.theme = theme
+}
+
+function storedTheme(): Theme {
+  try {
+    const t = localStorage.getItem(THEME_KEY) as Theme | null
+    return t && THEMES.includes(t) ? t : 'system'
+  } catch {
+    return 'system'
+  }
+}
+
+function storeTheme(theme: Theme) {
+  try {
+    if (theme === 'system') localStorage.removeItem(THEME_KEY)
+    else localStorage.setItem(THEME_KEY, theme)
+  } catch {
+    // The choice still applies for this visit.
+  }
+}
+
+const initialTheme = storedTheme()
+applyTheme(initialTheme)
 
 const MAX_ROWS = 200
 const THUMBNAIL = new Set(['jpg', 'png', 'gif', 'bmp'])
+// Number_Columns: right aligned with tabular figures so digits line up.
+const NUMBER_TYPES = new Set<string>(['byte', 'integer', 'long', 'bigint', 'float', 'double', 'currency', 'numeric'])
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
+for (const theme of THEMES) {
+  const input = $<HTMLInputElement>(`theme-${theme}`)
+  input.checked = theme === initialTheme
+  input.addEventListener('change', () => {
+    applyTheme(theme)
+    storeTheme(theme)
+  })
+}
 const drop = $('drop')
 const fileInput = $<HTMLInputElement>('file')
 const status = $('status')
@@ -25,12 +70,59 @@ const limit = $('limit')
 const grid = $('grid')
 const ghostNote = $('ghost-note')
 const ghostGrid = $('ghost-grid')
+// A summary line under the table title, so the deleted rows are reachable from the first screen.
+const ghostSummary = $('ghost-summary')
+const ghostSummaryText = $('ghost-summary-text')
+const ghostJump = $<HTMLButtonElement>('ghost-jump')
+ghostJump.addEventListener('click', () => {
+  ghostGrid.scrollIntoView({ block: 'start' })
+  ghostGrid.focus()
+})
+const sampleButton = $<HTMLButtonElement>('sample')
+const fileNameEl = $('file-name')
+const openAnother = $<HTMLButtonElement>('open-another')
+const progress = $('progress')
+const empty = $('empty')
+// Hidden once a file is open, so the file bar and the deleted rows fit on a phone screen.
+const firstScreen = ['intro', 'drop', 'actions'].map((id) => $(id))
+const SAMPLE_NAME = 'ghost-jackcess.mdb'
+const fullValue = $('full-value') as HTMLDialogElement
+const fullValueTitle = $('full-value-title')
+const fullValueText = $('full-value-text')
+const fullValueClose = $<HTMLButtonElement>('full-value-close')
+// Text longer than this, or with more line breaks, is clamped to about four lines in the grid.
+const CLAMP_CHARS = 200
+const CLAMP_LINES = 4
+let fullValueOpener: HTMLElement | null = null
+
+function openFullValue(opener: HTMLElement, title: string, value: string) {
+  fullValueOpener = opener
+  fullValueTitle.textContent = title
+  fullValueText.textContent = value
+  fullValue.showModal()
+}
+
+// Escape and the close button both end in the close event, which returns focus to the opener.
+fullValueClose.addEventListener('click', () => fullValue.close())
+fullValue.addEventListener('close', () => {
+  fullValueOpener?.focus()
+  fullValueOpener = null
+})
+
+const isLong = (s: string) => s.length > CLAMP_CHARS || s.split('\n').length > CLAMP_LINES
 
 let db: Rescued | null = null
 let fileName = ''
 let current: string | null = null
 let urls: string[] = []
 let sql: Promise<SqlJsStatic> | null = initSqlJs({ locateFile: () => wasmUrl })
+
+const fetchSample = () =>
+  fetch(sampleUrl).then((r) => {
+    if (!r.ok) throw new Error(`Sample request failed: ${r.status}`)
+    return r.arrayBuffer()
+  })
+let samplePromise: Promise<ArrayBuffer> | null = fetchSample()
 
 function say(message: string, error = false) {
   status.textContent = message
@@ -92,24 +184,63 @@ function buildGrid(
   cp: number,
   tableLabel: string,
   caption?: string,
+  gutter = false,
 ): HTMLTableElement {
   const table = document.createElement('table')
   if (caption) table.createCaption().textContent = caption
   const head = table.createTHead().insertRow()
   const columns = info.columns.map((c) => ({ label: db!.label(c.name, cp), type: c.type }))
+  // The Deleted_Grid starts each row with a gutter cell: a section mark and the row number.
+  if (gutter) {
+    const th = document.createElement('th')
+    th.setAttribute('scope', 'col')
+    th.className = 'gutter'
+    const name = document.createElement('span')
+    name.className = 'visually-hidden'
+    name.textContent = 'Row'
+    th.append(name)
+    head.append(th)
+  }
   for (const c of columns) {
     const th = document.createElement('th')
     th.setAttribute('scope', 'col')
+    if (NUMBER_TYPES.has(c.type)) th.className = 'num'
     th.textContent = c.label
     head.append(th)
   }
   const body = table.createTBody()
   rows.slice(0, MAX_ROWS).forEach((row, i) => {
     const tr = body.insertRow()
+    if (gutter) {
+      const th = document.createElement('th')
+      th.setAttribute('scope', 'row')
+      th.className = 'gutter'
+      const mark = document.createElement('span')
+      mark.setAttribute('aria-hidden', 'true')
+      mark.textContent = '§'
+      th.append(mark, ` ${i + 1}`)
+      tr.append(th)
+    }
     for (const c of columns) {
       const td = tr.insertCell()
       td.setAttribute('dir', 'auto')
-      td.append(cellValue(row[c.label], c.type, tableLabel, c.label, i + 1))
+      if (NUMBER_TYPES.has(c.type)) td.className = 'num'
+      const value = cellValue(row[c.label], c.type, tableLabel, c.label, i + 1)
+      if ((c.type === 'text' || c.type === 'memo') && typeof value === 'string' && isLong(value)) {
+        const clamp = document.createElement('div')
+        clamp.className = 'clamp'
+        clamp.textContent = value
+        const more = document.createElement('button')
+        more.type = 'button'
+        more.className = 'secondary more'
+        more.textContent = 'Show all'
+        const name = `Full value, ${c.label} row ${i + 1}`
+        more.setAttribute('aria-label', name)
+        more.addEventListener('click', () => openFullValue(more, `${c.label}, row ${i + 1}`, value))
+        td.append(clamp, more)
+      } else {
+        td.append(value)
+      }
     }
   })
   return table
@@ -119,10 +250,23 @@ function clearGhosts() {
   ghostNote.hidden = true
   ghostNote.textContent = ''
   ghostGrid.replaceChildren()
+  ghostGrid.hidden = true
+  ghostSummary.hidden = true
+  ghostSummaryText.textContent = ''
+  ghostJump.hidden = true
 }
 
-function showTable(name: string) {
-  if (!db) return
+// The first table shown after opening is one with deleted rows, since that is what most users came for.
+function deletedCount(opened: Rescued, name: string, cp: number): number {
+  try {
+    return opened.ghosts(name, cp).deleted
+  } catch {
+    return 0
+  }
+}
+
+function showTable(name: string): boolean {
+  if (!db) return false
   const cp = Number(select.value)
   releaseUrls()
   current = name
@@ -136,8 +280,9 @@ function showTable(name: string) {
     grid.replaceChildren()
     clearGhosts()
     limit.textContent = ''
+    limit.hidden = true
     say(messageOf(e), true)
-    return
+    return false
   }
   try {
     ghosts = db.ghosts(name, cp)
@@ -152,6 +297,7 @@ function showTable(name: string) {
   tableTitle.hidden = !tableLabel
   limit.textContent =
     rows.length > MAX_ROWS ? `Only the first ${MAX_ROWS} of ${rows.length} rows are shown.` : ''
+  limit.hidden = !limit.textContent
 
   grid.replaceChildren(buildGrid(rows, info, cp, tableLabel))
 
@@ -159,10 +305,15 @@ function showTable(name: string) {
   if (ghosts.deleted > 0) {
     ghostNote.textContent = `${ghosts.rows.length} of ${ghosts.deleted} deleted rows can be read.`
     ghostNote.hidden = false
+    ghostSummaryText.textContent = ghostNote.textContent
+    ghostSummary.hidden = false
+    ghostJump.hidden = false
+    ghostGrid.hidden = false
     ghostGrid.replaceChildren(
-      buildGrid(ghosts.rows, info, cp, `${tableLabel} (deleted)`, `Deleted rows: ${ghosts.rows.length} recovered`),
+      buildGrid(ghosts.rows, info, cp, `${tableLabel} (deleted)`, `Deleted rows: ${ghosts.rows.length} recovered`, true),
     )
   }
+  return true
 }
 
 function showTableList() {
@@ -173,8 +324,14 @@ function showTableList() {
       const li = document.createElement('li')
       const button = document.createElement('button')
       button.type = 'button'
+      button.className = 'secondary tab'
       button.dataset.table = t.name
-      button.textContent = `${db!.label(t.name, cp)} (${t.rowCount})`
+      button.setAttribute('aria-pressed', String(t.name === current))
+      button.textContent = `${db!.label(t.name, cp)} `
+      const count = document.createElement('span')
+      count.className = 'count'
+      count.textContent = String(t.rowCount)
+      button.append(count)
       button.addEventListener('click', () => showTable(t.name))
       li.append(button)
       return li
@@ -183,10 +340,12 @@ function showTableList() {
   linked.textContent = db.skippedLinked
     ? `${db.skippedLinked} linked ${db.skippedLinked === 1 ? 'table was' : 'tables were'} left out.`
     : ''
+  linked.hidden = !linked.textContent
 }
 
 async function openFile(file: File) {
   say('Opening the file.')
+  progress.hidden = false
   try {
     const opened = openDatabase(new Uint8Array(await file.arrayBuffer()))
     const fromHeader = CODE_PAGES.some((c) => c.cp === opened.codePageFromHeader)
@@ -196,6 +355,7 @@ async function openFile(file: File) {
     releaseUrls()
     db = opened
     fileName = file.name
+    fileNameEl.textContent = file.name
     current = null
     select.value = String(cp)
     select.disabled = !opened.jet3
@@ -207,11 +367,28 @@ async function openFile(file: File) {
     tableTitle.textContent = ''
     tableTitle.hidden = true
     limit.textContent = ''
+    limit.hidden = true
     showTableList()
+    // With no user table the Work_Area still offers export and opening another file.
+    empty.textContent = 'This database has no tables.'
+    empty.hidden = opened.tables.length > 0
     work.hidden = false
-    say(opened.hasPassword ? PASSWORD_NOTE : '')
+    const active = document.activeElement
+    const lostFocus = !!active && firstScreen.some((el) => el.contains(active))
+    for (const el of firstScreen) el.hidden = true
+    const first = opened.tables.find((t) => deletedCount(opened, t.name, cp) > 0) ?? opened.tables[0]
+    const n = opened.tables.length
+    // The password note is a fixed message and wins over the opened announcement.
+    if (!first || showTable(first.name))
+      say(opened.hasPassword ? PASSWORD_NOTE : `Opened ${file.name}. ${n} ${n === 1 ? 'table' : 'tables'}.`)
+    if (lostFocus) {
+      const tab = [...tableList.querySelectorAll('button')].find((b) => b.dataset.table === current)
+      ;(tab ?? openAnother).focus()
+    }
   } catch (e) {
     say(messageOf(e), true)
+  } finally {
+    progress.hidden = true
   }
 }
 
@@ -249,6 +426,33 @@ exportButton.addEventListener('click', async () => {
   }
 })
 
+// The preloaded sample is used when it arrived. A failed preload, or a preload that fails now,
+// gets one more request before the user is told.
+async function trySample() {
+  const pending = samplePromise
+  let bytes: ArrayBuffer | null = null
+  try {
+    bytes = await (pending ?? fetchSample())
+  } catch {
+    if (pending) {
+      try {
+        bytes = await fetchSample()
+      } catch {
+        // Reported below.
+      }
+    }
+  }
+  if (!bytes) {
+    samplePromise = null
+    say('The sample file could not be loaded.', true)
+    return
+  }
+  samplePromise = Promise.resolve(bytes)
+  await openFile(new File([bytes], SAMPLE_NAME))
+}
+
+sampleButton.addEventListener('click', () => void trySample())
+openAnother.addEventListener('click', () => fileInput.click())
 drop.addEventListener('click', () => fileInput.click())
 drop.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' || e.key === ' ') {
@@ -267,6 +471,24 @@ drop.addEventListener('drop', (e) => {
   const file = e.dataTransfer?.files[0]
   if (file) void openFile(file)
 })
+// While a file is open, a .mdb dropped anywhere on the page opens. A drop on #drop is already
+// handled there and has its default prevented, so it is skipped here.
+const isMdb = (f: File | undefined): f is File => !!f && /\.mdb$/i.test(f.name)
+document.addEventListener('dragover', (e) => {
+  if (!db || e.defaultPrevented) return
+  e.preventDefault()
+  work.classList.add('over')
+})
+document.addEventListener('dragleave', (e) => {
+  if (!e.relatedTarget) work.classList.remove('over')
+})
+document.addEventListener('drop', (e) => {
+  work.classList.remove('over')
+  if (!db || e.defaultPrevented) return
+  e.preventDefault()
+  const file = e.dataTransfer?.files[0]
+  if (isMdb(file)) void openFile(file)
+})
 fileInput.addEventListener('change', () => {
   const file = fileInput.files?.[0]
   if (file) void openFile(file)
@@ -278,3 +500,7 @@ fileInput.addEventListener('change', () => {
 // tried again when it is used.
 loadAllTables().catch(() => {})
 sql?.catch(() => (sql = null))
+const firstSample = samplePromise
+firstSample.catch(() => {
+  if (samplePromise === firstSample) samplePromise = null
+})

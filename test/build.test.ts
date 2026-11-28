@@ -34,6 +34,10 @@ describe('built page', () => {
     expect(assets.some((f) => /^sql-wasm.*\.wasm$/.test(f))).toBe(true)
   })
 
+  it('emits the sample file as a local asset', () => {
+    expect(assets.some((f) => /^ghost-jackcess.*\.mdb$/.test(f))).toBe(true)
+  })
+
   it('loads only local files', () => {
     const refs = [...html.matchAll(/\b(?:src|href)="([^"]+)"/g)].map((m) => m[1])
     expect(refs.length).toBeGreaterThan(0)

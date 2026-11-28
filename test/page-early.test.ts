@@ -12,6 +12,7 @@ class El {
 
 const elements = new Map<string, El>()
 vi.stubGlobal('document', {
+  addEventListener() {},
   getElementById: (id: string) => elements.get(id) ?? elements.set(id, new El()).get(id)!,
 })
 vi.stubGlobal('Option', class {})
