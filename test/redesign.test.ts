@@ -260,7 +260,20 @@ describe('layout shell and first screen', () => {
     expect(border(base)).toMatch(/dashed/)
     expect(border(over)).toMatch(/solid/)
     expect(border(over)).not.toBe(border(base))
-    expect(over).toMatch(/background:\s*var\(--accent-soft\)/)
+    expect(over).toMatch(/background:\s*var\(--accent\);/)
+    expect(over).toMatch(/color:\s*var\(--on-accent\)/)
+    expect(base).toMatch(/background:\s*var\(--accent-soft\)/)
+  })
+
+  it('draws the page drag frame on the viewport, above the sticky file bar', () => {
+    const frame = outside.match(/^#work\.over::after \{([^}]*)\}/m)?.[1] ?? ''
+    expect(frame).toMatch(/position:\s*fixed/)
+    expect(frame).toMatch(/inset:\s*var\(--space-1\)/)
+    expect(frame).toMatch(/border:[^;]*dashed var\(--accent\)/)
+    expect(frame).toMatch(/pointer-events:\s*none/)
+    const zOf = (b: string) => Number(b.match(/z-index:\s*(\d+)/)?.[1])
+    const bar = outside.match(/^#file-bar \{([^}]*)\}/m)?.[1] ?? ''
+    expect(zOf(frame)).toBeGreaterThan(zOf(bar))
   })
 
   it('sets headings in the sans font', () => {
@@ -765,6 +778,57 @@ describe('long text', () => {
     elements.get('full-value-close')!.click()
     expect(dialog.open).toBe(false)
     expect(focused).toBe(button)
+  })
+
+  it('gives no two controls on the open page the same name, and each dialog its own title', async () => {
+    const long = 'Lorem ipsum '.repeat(170).slice(0, 2000)
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0, 0, 0])
+    const columns = [
+      { name: 'Notes', type: 'memo' },
+      { name: 'Pic', type: 'ole' },
+      { name: 'File', type: 'ole' },
+    ]
+    const rows = [1, 2].map(() => ({ Notes: long, Pic: png, File: new Uint8Array([1, 2, 3, 4]) }))
+    vi.doMock('../src/read', () => ({
+      PASSWORD_NOTE: '',
+      openDatabase: () => ({
+        tables: [{ name: 'T', rowCount: 2, columns }],
+        codePageFromHeader: 1252,
+        jet3: false,
+        hasPassword: false,
+        skippedLinked: 0,
+        label: (n: string) => n,
+        rows: () => rows,
+        ghosts: () => ({ deleted: 2, rows }),
+      }),
+    }))
+    await loadPage(0)
+    elements.get('sample')!.click()
+    await vi.waitFor(() => expect(elements.get('table-title')!.textContent).toBe('T'))
+
+    const live = elements.get('grid')!
+    const dead = elements.get('ghost-grid')!
+    const area = [live, dead, elements.get('tables')!]
+    const nameOf = (el: El) => el.attrs['aria-label'] ?? (el as El & { alt?: string }).alt ?? el.textContent.trim()
+    const buttons = [...live.all('button'), ...dead.all('button')]
+    expect(buttons).toHaveLength(4)
+    expect(dead.all('img')).toHaveLength(2)
+    expect(dead.all('a')).toHaveLength(2)
+    // Static buttons and links come from index.html, which the fake DOM does not build.
+    const fixed = [...readFileSync('index.html', 'utf8').matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1].trim())
+    const names = [...area.flatMap((el) => [...el.all('button'), ...el.all('a'), ...el.all('img')]).map(nameOf), ...fixed]
+    expect(names.filter((n) => /^Show all/.test(n))).toHaveLength(4)
+    expect(new Set(names).size, names.join(' | ')).toBe(names.length)
+
+    const titles = buttons.map((b) => {
+      b.click()
+      const title = elements.get('full-value-title')!.textContent
+      elements.get('full-value-close')!.click()
+      return title
+    })
+    expect(new Set(titles).size, titles.join(' | ')).toBe(titles.length)
+    expect(titles.filter((t) => /deleted row/.test(t))).toHaveLength(2)
+    expect(dead.all('button').map(nameOf).every((n) => n.startsWith('Show all') && /deleted row/.test(n))).toBe(true)
   })
 
   it('adds the dialog with a heading, a value area and a close button', () => {

@@ -142,17 +142,20 @@ function releaseUrls() {
   urls = []
 }
 
-function download(name: string, data: Uint8Array, mime: string | null): HTMLAnchorElement {
+function download(name: string, data: Uint8Array, mime: string | null, where: string): HTMLAnchorElement {
   const a = document.createElement('a')
   a.href = blobUrl(data, mime)
   a.download = name
   a.textContent = `Download ${name}`
+  // The visible text comes first. The place keeps the name unique across rows and across both grids.
+  a.setAttribute('aria-label', `Download ${name}, ${where}`)
   return a
 }
 
 function oleCell(value: Uint8Array, table: string, column: string, row: number): Node {
   const ole = unwrapOle(value)
   const box = document.createElement('div')
+  const where = `table ${table}, row ${row}, column ${column}`
   if (ole.kind === 'link') {
     box.textContent = `Linked file: ${ole.link}`
   } else if (ole.kind === 'image' && THUMBNAIL.has(ole.ext)) {
@@ -162,9 +165,9 @@ function oleCell(value: Uint8Array, table: string, column: string, row: number):
     box.append(img)
   } else if (ole.kind === 'bin') {
     box.textContent = `OLE object (${value.length} bytes) `
-    box.append(download(`object.bin`, ole.data, null))
+    box.append(download(`object.bin`, ole.data, null, where))
   } else {
-    box.append(download(ole.name ?? `object.${ole.ext}`, ole.data, ole.mime))
+    box.append(download(ole.name ?? `object.${ole.ext}`, ole.data, ole.mime, where))
   }
   return box
 }
@@ -234,9 +237,10 @@ function buildGrid(
         more.type = 'button'
         more.className = 'secondary more'
         more.textContent = 'Show all'
-        const name = `Show all, ${c.label} row ${i + 1}`
+        const rowName = gutter ? 'deleted row' : 'row'
+        const name = `Show all, ${c.label} ${rowName} ${i + 1}`
         more.setAttribute('aria-label', name)
-        more.addEventListener('click', () => openFullValue(more, `${c.label}, row ${i + 1}`, value))
+        more.addEventListener('click', () => openFullValue(more, `${c.label}, ${rowName} ${i + 1}`, value))
         td.append(clamp, more)
       } else {
         td.append(value)

@@ -232,12 +232,17 @@ h2 {
   border-radius: var(--radius-md);
   background: var(--accent-soft);
   cursor: pointer;
-  transition: border-width var(--motion) var(--ease);
+  transition:
+    border-width var(--motion) var(--ease),
+    background-color var(--motion) var(--ease),
+    color var(--motion) var(--ease);
 }
 
+/* The fill swaps to the accent and the text to --on-accent (about 11:1 light, 8:1 dark), so the change shows beyond the border. */
 #drop.over {
   border: calc(var(--hairline) * 3) solid var(--accent);
-  background: var(--accent-soft);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 
 .actions {
@@ -319,10 +324,15 @@ h2 {
   animation: fade-in var(--motion) var(--ease);
 }
 
-/* A file dragged over the page while a file is open: a dashed frame, so color is not the only sign. */
-#work.over {
-  outline: calc(var(--hairline) * 3) dashed var(--accent);
-  outline-offset: var(--space-1);
+/* A file dragged over the page while a file is open: a dashed frame, so color is not the only sign.
+   It is fixed to the viewport so the sticky file bar and the scroll position cannot hide an edge. */
+#work.over::after {
+  content: '';
+  position: fixed;
+  inset: var(--space-1);
+  z-index: 2;
+  pointer-events: none;
+  border: calc(var(--hairline) * 3) dashed var(--accent);
 }
 
 #grid > table {
