@@ -7,7 +7,7 @@ description: Read rows from an old Access 97 (Jet 3) .mdb file, including delete
 
 ## Step 1: Check the file
 
-- Confirm the file is a Jet 3 database (Access 97). Jet 4 files (Access 2000 and later) store deleted rows differently.
+- Confirm the file is a Jet 3 database (Access 97). This skill covers Jet 3. Jet 4 files use 4096-byte pages instead of 2048 and store text as Unicode.
 - Work on a copy. Never write to the original .mdb.
 
 ## Step 2: Read the rows

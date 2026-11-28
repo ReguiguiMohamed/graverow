@@ -4,37 +4,39 @@ Live page: https://reguiguimohamed.github.io/mdb-rescue/
 
 Access 97 Rescue opens old Microsoft Access 97 databases (`.mdb`, Jet 3) in the browser. It shows the tables, shows OLE Object pictures as pictures, and exports the data as a zip with a SQLite database and image files. The file is read on your device, nothing is uploaded, and the page makes no network request once it has loaded.
 
+Jet 4 `.mdb` files (Access 2000 to 2003) open too.
+
 ## Try it
 
 1. Open https://reguiguimohamed.github.io/mdb-rescue/.
-2. Drop [ghost-jackcess.mdb](test/fixtures/ghost-jackcess.mdb) on the page.
-3. Pick the table Ghosts.
-4. Read the note and the "Deleted rows" grid.
-5. Press the export button.
+2. Press "Try a sample file". The page opens [ghost-jackcess.mdb](test/fixtures/ghost-jackcess.mdb) and shows the table Ghosts with the note "100 of 100 deleted rows can be read."
+3. Press "Go to deleted rows" to move to the "Deleted rows" grid.
+4. Press "Export as zip".
 
 ## Use it
 
-1. Open the page.
-2. Drop a `.mdb` file on it, or choose one with the file input.
-3. Pick a table to see its columns and its first 200 rows.
-4. If the text looks wrong, pick another code page.
-5. Press the export button.
+1. Open the page. The System, Light and Dark switch at the top right sets the theme.
+2. Drop a `.mdb` file on the drop area, or click it or press Enter on it to choose one. The "Access file" input also chooses one.
+3. The page shows the first table that has deleted rows, or the first table when none has any. Pick another table from the buttons under the file name. Each button shows the table's row count. The grid shows the first 200 rows. Long text has a "Show all" button that opens the whole value.
+4. If the text looks wrong, pick another code page in "Text code page".
+5. Press "Export as zip".
+6. Press "Open another file", or drop a `.mdb` file anywhere on the page, to open the next one.
 
 The export is `<original name>-rescued.zip`. It holds `database.sqlite` and an `images/` folder with one file per OLE value, in `images/<table>/<row>_<column>.<ext>`.
 
 ## Code pages
 
-Jet 3 files do not record their code page reliably, so the page preselects the one in the file header when it is on the list and windows-1252 otherwise. You can change it. The list is windows-1252, windows-1250, windows-1251, windows-1253, windows-1254, windows-1255, windows-1256, windows-1257, windows-1258, windows-874, shift_jis, gbk, euc-kr and big5.
+Jet 3 files do not record their code page reliably, so the page preselects the one in the file header when it is on the list and windows-1252 otherwise. You can change it. The list is windows-1252, windows-1250, windows-1251, windows-1253, windows-1254, windows-1255, windows-1256, windows-1257, windows-1258, windows-874, shift_jis, gbk, euc-kr and big5. Text in a Jet 4 file is already Unicode, so the code page picker is off for it.
 
 ## Deleted rows
 
-![The Deleted rows grid under the main grid for the Ghosts table, with the note that says how many deleted rows can be read.](docs/ghost-grid.png)
+![The Deleted rows grid for the Ghosts table of the sample file, under the note "100 of 100 deleted rows can be read." Its caption reads "Deleted rows: 100 recovered" and each row starts with a section mark and its number.](docs/ghost-grid.png)
 
-When a table has deleted rows, the page shows "N of M deleted rows can be read." and a second grid captioned "Deleted rows" under the main grid. Deleted rows never appear among the live rows. The export adds a table named `<table> (deleted)` and puts its pictures in `images/<table> (deleted)/`.
+When a table has deleted rows, the page shows "N of M deleted rows can be read." under the table name, with a "Go to deleted rows" button. Under the main grid it shows the note again and a second grid captioned "Deleted rows: N recovered". Each row of that grid starts with a section mark and its number. Deleted rows never appear among the live rows. The export adds a table named `<table> (deleted)` and puts its pictures in `images/<table> (deleted)/`.
 
 Access 97 and some other tools keep the data of a deleted row until the file is compacted. The Jet 4 engine cleared the deleted rows in the files we tested, so those rows are counted but hold nothing to read. The file format does not tell you which writer made the file, so a file can keep deleted rows or clear them in either format.
 
-M counts the row slots Jet marked deleted with flags 0xC000. A file that marks a deleted row with 0x8000 alone is not covered, and those rows are missed. N counts the ones the page could decode. A row the page cannot read is counted in M and skipped, never guessed.
+M counts the row slots Jet marked deleted with flags 0xC000. A slot marked 0x8000 alone is the moved copy of a row, as in Jackcess `TableImpl.java`, so it is not shown as deleted. N counts the ones the page could decode. A row the page cannot read is counted in M and skipped, never guessed.
 
 ## Limits
 
@@ -62,21 +64,21 @@ npm run preview
 
 ## Built with Kiro
 
-Three specs in `.kiro/specs/` hold requirements, design and tasks, with 19 numbered tasks marked done. `mdb-rescue` is the original spec. It fixed what the page must do before any code was written, including the exact error messages and the export layout. `ghost-rows` and `odd-values` are two feature specs added alongside it, for deleted rows and for dates Jet cannot hold.
+Kiro IDE wrote and ran the `redesign` spec in a Spec session with Claude Opus 5.5. `kiro-cli` did the rest in more than 100 non-interactive runs.
 
-The 4 steering files in `.kiro/steering/` state the product, the tech choices, the writing style and the Jet format. They keep the dependency list short and the wording plain.
+Four specs in `.kiro/specs/` hold 33 tasks marked done: `mdb-rescue` 11, `ghost-rows` 5, `odd-values` 3 and `redesign` 14.
 
-The `check` hook in `.kiro/hooks/` is a Stop hook. It runs `npm run check` when an agent turn ends, so type errors and failing tests show up before the next turn starts.
+Five steering files state the product, tech, style, design and Jet format. `jet-format.md` loads only for `src/patch/**`. The `check` Stop hook runs `npm run check` after each turn.
 
-Three custom agents in `.kiro/agents/` each have one job. `jet-pages` builds the deleted row reader from the `ghost-rows` spec. Its `ghost-tests` PostToolUse hook runs the ghost tests after each file write. `odd-values` works from the `odd-values` spec. Its `odd-values-tests` hook runs the date, odd value and round trip tests after each file write.
+There are three custom agents in `.kiro/agents/`. `jet-pages` builds the deleted row reader and `odd-values` handles dates Jet cannot hold. Their PostToolUse hooks, `ghost-tests` and `odd-values-tests`, run their tests after each write. `ui-review` reads the built page in Edge through Playwright MCP 0.0.85 and cannot write. It made 81 tool calls in three reviews.
 
-`ui-review` looks at the built page in Edge through Playwright MCP 0.0.85. It can read files and use the browser, and it cannot write. The three completed UI review logs hold 81 Playwright tool calls.
+The `jet-rescue` power holds one skill, one reference file and one MCP server.
 
-The `jet-rescue` power in `powers/jet-rescue/` packs the Jet data page layout and the pinned Playwright MCP server for anyone rescuing an old .mdb.
+Tests hold 14 fast-check property definitions in 6 files. They found two counterexamples, both test mistakes, and no product bug.
 
-The tests include 8 fast-check property definitions. The last run of `npm run check` before this README passed 127 tests and skipped 3.
+All 14 `redesign` tasks were ticked, with tests passing, while a real browser showed requirement 4.1 failing: the deleted row note was not on the first screen. The tests used a fake DOM and read CSS as text. `kiro-cli` fixed it.
 
-The work ran through non-interactive `kiro-cli` runs. 90 transcripts in `logs/kiro-*.log` contain tool activity.
+Sonnet 5.5, Opus 5.5 and GPT-5.6 Sol tried to recover more deleted rows from 550 real files (1878 tables). None recovered one more row or was merged. One shared test fix was kept.
 
 ## Credits
 
