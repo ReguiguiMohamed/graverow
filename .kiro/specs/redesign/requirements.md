@@ -14,7 +14,8 @@ The page today is a plain form. This change reworks its look and flow so a first
 - **File_Bar**: the part of the Work_Area that holds the file name, the table list with row counts, the code page picker and the export button.
 - **Live_Grid**: the grid of live rows in `#grid`.
 - **Deleted_Grid**: the grid of deleted rows in `#ghost-grid`.
-- **Ghost_Note**: the line "N of M deleted rows can be read." in `#ghost-note` (ghost-rows 1.1).
+- **Ghost_Note**: the line "N of M deleted rows can be read." in `#ghost-note`, directly above the Deleted_Grid (ghost-rows 1.1).
+- **Ghost_Summary**: the line under the table title in `#ghost-summary`. It repeats the text of the Ghost_Note and holds the control of 4.2.
 - **Status_Region**: the element with `role="status"` (`#status`).
 - **Sample_File**: `test/fixtures/ghost-jackcess.mdb`, bundled as a local asset of the built Page. Its table `Ghosts` has 200 live rows and 100 deleted rows that can be read.
 - **Phone_Viewport**: a window 375 by 667 CSS pixels.
@@ -71,13 +72,13 @@ As a user reading a table, I want a grid that is easy to scan, so I can check th
 
 As a person with an old .mdb, I want to see at once that a table has deleted rows, so I do not miss the rows I came for.
 
-1. WHEN a table with M greater than 0 is shown THE Page SHALL place the Ghost_Note inside the Phone_Viewport and the Desktop_Viewport without scrolling.
-2. WHEN a table with M greater than 0 is shown THE Page SHALL offer a control next to the Ghost_Note that moves the view and the focus to the Deleted_Grid.
+1. WHEN a table with M greater than 0 is shown THE Page SHALL place the Ghost_Summary inside the Phone_Viewport and the Desktop_Viewport without scrolling.
+2. WHEN a table with M greater than 0 is shown THE Page SHALL offer a control in the Ghost_Summary that moves the view and the focus to the Deleted_Grid.
 3. THE Page SHALL keep the Ghost_Note directly above the Deleted_Grid, as ghost-rows 1.1 fixes.
 4. THE Page SHALL draw the Deleted_Grid apart from the Live_Grid by at least two visual means, at least one of them not a color.
 5. THE Page SHALL keep the caption `Deleted rows: N recovered` on the Deleted_Grid, where N is the number of rows read back.
 6. THE Page SHALL show each deleted row only in the Deleted_Grid and each live row only in the Live_Grid (ghost-rows 2.1).
-7. IF M is 0 THEN THE Page SHALL show neither the Ghost_Note, the control of 4.2 nor the Deleted_Grid (ghost-rows 1.2).
+7. IF M is 0 THEN THE Page SHALL show none of the Ghost_Summary, the Ghost_Note, the control of 4.2 nor the Deleted_Grid (ghost-rows 1.2).
 
 ### 5. Every state
 

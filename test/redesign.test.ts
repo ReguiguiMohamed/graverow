@@ -659,6 +659,15 @@ describe('sticky layers and file bar height', () => {
     expect(rule('#tables')).toMatch(/margin:\s*0;/)
     expect(css).toMatch(/scroll-padding-top:\s*calc\(var\(--space-8\) \* 3\)/)
   })
+
+  it('starts the status line at the left edge shared with the title and the file bar', () => {
+    expect(outside.match(/^#progress,\s*#status \{([^}]*)\}/m)?.[1] ?? '').toMatch(/margin:\s*var\(--space-3\) 0;/)
+  })
+
+  it('trims the small screen file bar padding so it stays within 192px at 320 by 568', () => {
+    const small = css.match(/@media \(max-width: 30rem\) \{([\s\S]*?)\n\}/)?.[1] ?? ''
+    expect(small).toMatch(/#file-bar \{[^}]*padding:\s*var\(--space-1\) var\(--space-3\);/)
+  })
 })
 
 describe('sticky header and number columns', () => {
