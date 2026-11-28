@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "jet-rescue",
+  "version": "1.0.0",
+  "description": "Read old Access 97 (Jet 3) .mdb files, including deleted rows, and check the result in a browser.",
+  "author": {
+    "name": "mdb-rescue"
+  },
+  "keywords": ["access", "mdb", "jet", "jet3", "access97", "recovery", "deleted rows", "data page"]
+}

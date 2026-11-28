@@ -72,6 +72,8 @@ Three custom agents in `.kiro/agents/` each have one job. `jet-pages` builds the
 
 `ui-review` looks at the built page in Edge through Playwright MCP 0.0.85. It can read files and use the browser, and it cannot write. The three completed UI review logs hold 81 Playwright tool calls.
 
+The `jet-rescue` power in `powers/jet-rescue/` packs the Jet data page layout and the pinned Playwright MCP server for anyone rescuing an old .mdb.
+
 The tests include 8 fast-check property definitions. The last run of `npm run check` before this README passed 127 tests and skipped 3.
 
 The work ran through non-interactive `kiro-cli` runs. 90 transcripts in `logs/kiro-*.log` contain tool activity.
