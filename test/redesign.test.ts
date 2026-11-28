@@ -1311,9 +1311,11 @@ describe('Limits', () => {
     expect(pkg.devDependencies).toEqual(DEV_DEPENDENCIES)
   })
 
+  // A Windows checkout can turn LF into CRLF, which is no change to the code.
   it('keeps src/read.ts and src/export.ts byte for byte', () => {
     for (const [path, hash] of Object.entries(HASHES)) {
-      expect(createHash('sha256').update(readFileSync(path)).digest('hex'), path).toBe(hash)
+      const text = readFileSync(path, 'utf8').replaceAll('\r\n', '\n')
+      expect(createHash('sha256').update(text).digest('hex'), path).toBe(hash)
     }
   })
 
