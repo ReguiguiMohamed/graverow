@@ -1,6 +1,6 @@
 # Requirements
 
-Access 97 Rescue opens an old Access 97 `.mdb` file in the browser and gets the data out. The file
+Graverow opens an old Access 97 `.mdb` file in the browser and gets the data out. The file
 is read on the user's device and never uploaded.
 
 ## 1. Open a file

@@ -1,7 +1,7 @@
 {
   "name": "ui-review",
   "description": "Reviews the running app in Edge through Playwright MCP. Reads, never writes.",
-  "prompt": "You review mdb-rescue in a browser. Report findings only. Change no file.",
+  "prompt": "You review Graverow in a browser. Report findings only. Change no file.",
   "mcpServers": {
     "playwright": {
       "command": "npx",

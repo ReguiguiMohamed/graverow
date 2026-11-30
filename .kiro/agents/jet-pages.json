@@ -1,7 +1,7 @@
 {
   "name": "jet-pages",
   "description": "Builds ghost rows: reads deleted rows from Jet data pages.",
-  "prompt": "You work on mdb-rescue. Follow .kiro/steering and the ghost-rows spec. Touch only the files the task names.",
+  "prompt": "You work on Graverow. Follow .kiro/steering and the ghost-rows spec. Touch only the files the task names.",
   "tools": ["read", "write", "shell"],
   "resources": [
     "file://.kiro/steering/*.md",

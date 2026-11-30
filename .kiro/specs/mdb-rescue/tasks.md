@@ -109,7 +109,7 @@
     and write `ORACLE_DIR\app\<zone>\<id>.json`. The zone is `process.env.TZ`, `UTC` when unset,
     with `/` replaced by `-`.
   - Dump format: `{file, sha256, producer, jet, codePage, hasPassword, tables}` in that key order.
-    `file` is the entry's `mdb`, `sha256` is of the file bytes, `producer` is `"mdb-rescue"`, `jet`
+    `file` is the entry's `mdb`, `sha256` is of the file bytes, `producer` is `"graverow"`, `jet`
     is 3 or 4, `codePage` is the entry's `cp`. `tables` is a list of `{name, columns, rows}` in the
     order the app lists them, `columns` a list of `{name, type}` with mdb-reader's type names, and
     `rows` a list of arrays in column order.

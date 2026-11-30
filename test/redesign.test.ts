@@ -224,7 +224,7 @@ describe('layout shell and first screen', () => {
 
   it('puts #drop right after the h1 and the one intro sentence', () => {
     const main = html.match(/<main id="app">\s*([\s\S]*?)<\/main>/)?.[1] ?? ''
-    const m = main.match(/^<h1>[^<]+<\/h1>\s*<p[^>]*>([^<]+)<\/p>\s*<div id="drop"/)
+    const m = main.match(/^<h1><img class="mark" [^>]*\balt=""[^>]*>Graverow<\/h1>\s*<p[^>]*>([^<]+)<\/p>\s*<div id="drop"/)
     expect(m).not.toBeNull()
     expect(m![1]).not.toMatch(/[—–]| - /)
     expect(m![1]).toMatch(/device/)

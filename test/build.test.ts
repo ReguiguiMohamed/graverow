@@ -16,7 +16,7 @@ let assets: string[] = []
 beforeAll(async () => {
   // Under vitest NODE_ENV is "test", and Vite then keeps a dev-only message with a URL in the bundle.
   process.env.NODE_ENV = 'production'
-  out = mkdtempSync(join(tmpdir(), 'mdb-rescue-build-'))
+  out = mkdtempSync(join(tmpdir(), 'graverow-build-'))
   await build({ mode: 'production', logLevel: 'silent', build: { outDir: out, emptyOutDir: true } })
   html = readFileSync(join(out, 'index.html'), 'utf8')
   assets = readdirSync(join(out, 'assets'))

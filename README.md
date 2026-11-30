@@ -1,14 +1,14 @@
-# Access 97 Rescue
+# Graverow
 
-Live page: https://reguiguimohamed.github.io/mdb-rescue/
+Live page: https://reguiguimohamed.github.io/graverow/
 
-Access 97 Rescue opens old Microsoft Access 97 databases (`.mdb`, Jet 3) in the browser. It shows the tables, shows OLE Object pictures as pictures, and exports the data as a zip with a SQLite database and image files. The file is read on your device, nothing is uploaded, and the page makes no network request once it has loaded.
+Graverow opens old Microsoft Access 97 databases (`.mdb`, Jet 3) in the browser. It shows the tables, shows OLE Object pictures as pictures, and exports the data as a zip with a SQLite database and image files. The file is read on your device, nothing is uploaded, and the page makes no network request once it has loaded.
 
 Jet 4 `.mdb` files (Access 2000 to 2003) open too.
 
 ## Try it
 
-1. Open https://reguiguimohamed.github.io/mdb-rescue/.
+1. Open https://reguiguimohamed.github.io/graverow/.
 2. Press "Try a sample file". The page opens [golpar-1998.mdb](test/fixtures/golpar-1998.mdb), a made-up demo file from an imaginary bakery. It shows Persian text, the product pictures and two tables.
 3. Press "Try deleted rows" in the file bar. The page opens [ghost-jackcess.mdb](test/fixtures/ghost-jackcess.mdb), a test file made for this project, and shows the table Ghosts with the note "100 of 100 deleted rows can be read."
 4. Press "Go to deleted rows" to move to the "Deleted rows" grid.

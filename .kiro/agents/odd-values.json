@@ -1,7 +1,7 @@
 {
   "name": "odd-values",
   "description": "Handles odd values: dates Jet cannot hold, and the export round trip.",
-  "prompt": "You work on mdb-rescue. Follow .kiro/steering and the odd-values spec. Touch only the files the task names.",
+  "prompt": "You work on Graverow. Follow .kiro/steering and the odd-values spec. Touch only the files the task names.",
   "tools": ["read", "write", "shell"],
   "resources": [
     "file://.kiro/steering/*.md",

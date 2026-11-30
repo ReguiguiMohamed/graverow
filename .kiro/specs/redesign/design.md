@@ -65,7 +65,7 @@ Vite copies each fixture into `assets/` as a hashed local file because `assetsIn
 
 ```
 ┌───────────────────────────────┐ 375px
-│ Access 97 Rescue              │  h1
+│ Graverow                      │  h1
 │ Open an old Access 97 .mdb …  │  one sentence, wraps on phone
 │                               │
 │  ┌─────────────────────────┐  │  #drop  (primary, dashed, large)
@@ -83,7 +83,7 @@ Vite copies each fixture into `assets/` as a hashed local file because `assetsIn
 
 ```
 ┌──────────────────────────────────────── 1280px ───────────────────────────────┐
-│ Access 97 Rescue                                                               │
+│ Graverow                                                                       │
 │ Open an old Access 97 .mdb file and get the data out. … never uploaded.        │  one line
 │                                                                                │
 │   ┌───────────────────────── #drop (max ~40rem, centred) ─────────────────┐   │

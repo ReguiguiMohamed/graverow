@@ -67,6 +67,13 @@ Shape and motion:
 - States: every status and error goes in `#status` (`role="status"`). A status change between
   empty and one line must not move anything below it. Mark errors by a non-color sign and the
   danger color.
+- Mark: `public/favicon.svg`, with the same drawing in `docs/logo.svg` and `docs/social.svg`. A
+  paper headstone with a rounded top on an ink blue tile (`#1F3A68`), standing on a light blue
+  (`#8FB1E8`) ground line. Two ink rows sit in the stone, and one orange (`#E06A2C`) row slides out
+  of its right edge: the row that comes back. Flat shapes on a 32 by 32 grid with even edges, at
+  most three rows, no text, gradient, filter or outside reference, under 1.5 KB. Orange appears
+  only in the mark. On the page it is an `<img alt="">` inside the `h1`, before the name, `1em`
+  square, so the header keeps its height.
 - Keep the Content-Security-Policy meta tag in `index.html` character for character. Load no web
   font, no outside address, no image other than local files, CSS and inline SVG.
 - Keep every id tests rely on: `app, drop, file, status, work, codepage, codepage-note, tables,

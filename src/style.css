@@ -209,6 +209,15 @@ h1 {
   font-size: var(--text-h1);
 }
 
+/* One em tall and set a little below the baseline, so it stays inside the h1 line box. */
+h1 .mark {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: var(--space-2);
+  vertical-align: -0.125em;
+}
+
 h2 {
   font-size: var(--text-h2);
 }

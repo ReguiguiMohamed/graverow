@@ -74,7 +74,7 @@ function dumpFile(bytes: Uint8Array, entry: Entry): Dump {
   return {
     file: entry.mdb,
     sha256: sha256(bytes),
-    producer: 'mdb-rescue',
+    producer: 'graverow',
     jet: db.jet3 ? 3 : 4,
     codePage: entry.cp,
     hasPassword: db.hasPassword,

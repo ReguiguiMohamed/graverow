@@ -328,7 +328,9 @@ describe('Feature: redesign, Property 5: Every control has an accessible name', 
         )
         if (!empty.length) return
         const { v, hidden } = empty[pickEmpty % empty.length]
-        const ok = v.attrs.id === 'status' || v.attrs['aria-hidden'] === 'true' || hidden
+        // An img with empty alt is decoration and is left out of the accessibility tree.
+        const ok =
+          v.attrs.id === 'status' || v.attrs['aria-hidden'] === 'true' || hidden || (v.tag === 'img' && v.attrs.alt === '')
         expect(ok, `<${v.tag} ${JSON.stringify(v.attrs)}>`).toBe(true)
       }),
       { numRuns: 100 },
